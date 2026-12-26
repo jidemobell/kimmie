@@ -402,7 +402,6 @@ export default function App() {
             token={activeToken}
             onState={applyState}
             onNotify={notify}
-            onNavigate={navigate}
           />
         );
       case 'evidence':

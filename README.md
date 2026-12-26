@@ -6,7 +6,7 @@ Named **Kimmie**, built for a Dublin ↔ Hong Kong couple who are finding their 
 
 ## What is in v0
 
-- **Our day** — two live clocks, a 24-hour overlap chart built from both awake windows (handles Irish summer time), a **Days to Hug** countdown, and the **active plan** card.
+- **Our day** — three calm cards: a **Days to Hug** countdown, the pinned **active plan** with its duration counter, and a compact strip with both live clocks and the shared awake-hours summary (handles Irish summer time).
   - Days to Hug starts **unset** on purpose. There is no assumed date for Dublin, a visa or a flight. Set the date only when it is confirmed; edit or clear it at any time.
   - **Active plan card** — one plan from the Hug List is pinned here. If it has dates, it shows a live duration counter: countdown to the target (“12 days to go · Day 3 of 15”), “Day X and counting” when there’s no target, or “Starts in N days”. With both start and target dates it also shows a progress bar.
 - **The Hug List** — the planner: a flexible list of plans/milestones that starts **empty**. Nothing about the wedding, visa route or destination is assumed. Add plans whenever they become real; edit or remove them any time. Optional quick-add ideas include **“Paperwork ceremony in Hong Kong”** (a simple civil ceremony for the papers — the proper celebration comes later), “Gather documents”, “Hong Kong visa application”, “Set our Days to Hug date”, “Book the next flight”, “Plan the proper celebration” and “First night together”. Each plan can have optional start and target dates and can be pinned as the single active plan on Our day. Ticking a plan off adds a dated Evidence Garden entry and clears its active pin; reopening or removing it takes that entry with it.

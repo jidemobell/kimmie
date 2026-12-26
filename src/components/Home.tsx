@@ -1,18 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  ArrowUpRight,
-  CalendarDays,
-  Copy,
-  Moon,
-  Pencil,
-  Pin,
-  Plane,
-  Route,
-  SlidersHorizontal,
-  Sparkles,
-  Sprout,
-  Sun,
-} from 'lucide-react';
+import { CalendarDays, Moon, Pencil, Pin, Sparkles, Sun } from 'lucide-react';
 import type { MemberId, MemberProfile, SpaceState } from '../../shared/types';
 import api, { ApiError } from '../lib/api';
 import { getPlanTiming } from '../lib/plan';
@@ -24,15 +11,11 @@ import {
   formatLongDateInZone,
   formatWindowDuration,
   greetingFor,
-  hoursApartLabel,
   localDateKey,
   localMinutesOfDay,
   partOfDayLabel,
   zonedParts,
-  type OverlapWindow,
-  type Segment,
 } from '../lib/time';
-import { Avatar } from './Brand';
 import { Modal } from './Modal';
 
 interface HomeProps {
@@ -65,44 +48,6 @@ function ClockBlock({ profile, now }: { profile: MemberProfile; now: Date }) {
         <span>{formatDateKeyShort(localDateKey(now, profile.timeZone))}</span>
       </div>
       <div className="clock-name">{profile.name}</div>
-    </div>
-  );
-}
-
-function OverlapLane({
-  label,
-  city,
-  segments,
-  colorClass,
-  nowPct,
-}: {
-  label: string;
-  city: string;
-  segments: Segment[];
-  colorClass: string;
-  nowPct: number;
-}) {
-  return (
-    <div className="overlap-row">
-      <div className="overlap-label">
-        <span className={`legend-dot ${colorClass}`} />
-        <span className="overlap-label-name">{label}</span>
-        <small>{city}</small>
-      </div>
-      <div className="overlap-track">
-        <div className="overlap-lane-bg" />
-        {segments.map((segment) => (
-          <span
-            key={`${segment.start}-${segment.end}`}
-            className={`overlap-seg ${colorClass}`}
-            style={{
-              left: `${(segment.start / 1440) * 100}%`,
-              width: `${((segment.end - segment.start) / 1440) * 100}%`,
-            }}
-          />
-        ))}
-        <span className="overlap-now" style={{ left: `${nowPct}%` }} />
-      </div>
     </div>
   );
 }
@@ -184,26 +129,9 @@ export function Home({
 
   const todayKey = localDateKey(now, me.timeZone);
   const daysToVisit = state.nextVisit ? daysBetweenDateKeys(todayKey, state.nextVisit.date) : null;
-  const doneCount = state.milestones.filter((milestone) => milestone.done).length;
-  const totalMilestones = state.milestones.length;
   const activePlan = state.milestones.find((milestone) => milestone.active && !milestone.done);
-  const nextMilestone = state.milestones.find((milestone) => !milestone.done && !milestone.active);
-  const hasMilestones = totalMilestones > 0;
-  const progressPct = hasMilestones ? Math.round((doneCount / totalMilestones) * 100) : 0;
-  const latestEvidence = state.evidence[0];
-  const nowPct = (dublinMinute / 1440) * 100;
+  const hasMilestones = state.milestones.length > 0;
   const planTiming = activePlan ? getPlanTiming(activePlan, todayKey) : null;
-
-  const copyWindow = async (window: OverlapWindow) => {
-    const text = `Dublin ${window.dublinRange} = Hong Kong ${window.hkRange} (${formatWindowDuration(window.durationMin)} overlap)`;
-    try {
-      await navigator.clipboard.writeText(text);
-      onNotify('Overlap times copied.');
-    } catch {
-      onNotify('Could not copy — select the times and copy manually.', 'error');
-    }
-  };
-
   const relayIncomplete = state.joinedMembers.length < 2 && !state.isDemo;
 
   const visitHeadline =
@@ -232,16 +160,12 @@ export function Home({
 
   return (
     <div className="page home-page">
-      <header className="page-head">
+      <header className="page-head page-head--simple">
         <div>
           <div className="eyebrow">{formatLongDateInZone(now, me.timeZone)}</div>
           <h1>
             {greetingFor(now, me.timeZone)}, {me.name}.
           </h1>
-          <p className="page-sub">Here’s how your two days line up.</p>
-        </div>
-        <div className="head-avatar">
-          <Avatar member={activeMember} name={me.name} size="md" />
         </div>
       </header>
 
@@ -262,8 +186,8 @@ export function Home({
         </div>
       ) : null}
 
-      <section className="home-hero-grid">
-        <article className="next-hug-card">
+      <section className="home-focus-grid">
+        <article className="next-hug-card next-hug-card--simple">
           <div className="next-hug-glow" aria-hidden="true" />
           <div className="next-hug-top">
             <div className="eyebrow eyebrow--gold">
@@ -299,179 +223,21 @@ export function Home({
               </>
             )}
           </div>
-
-          <div className="hug-route" aria-hidden="true">
-            <div className="route-city">
-              <span className="route-code">DUB</span>
-              <span>Dublin</span>
-            </div>
-            <div className="route-track">
-              <span className="route-line-dash" />
-              <span className="route-plane">
-                <Plane size={16} />
-              </span>
-            </div>
-            <div className="route-city route-city--right">
-              <span className="route-code">HKG</span>
-              <span>Hong Kong</span>
-            </div>
-          </div>
         </article>
 
-        <article className="card clocks-card">
-          <div className="card-head">
-            <div>
-              <div className="eyebrow">TWO CLOCKS</div>
-              <h2>Right now, for both of you</h2>
-            </div>
-            <span className="pill pill--soft">{hoursApartLabel(overlap.hoursApart)}</span>
-          </div>
-          <div className="clocks-grid">
-            <ClockBlock profile={dublin} now={now} />
-            <div className="clock-bridge" aria-hidden="true">
-              <span className="clock-bridge-hours">+{overlap.hoursApart}h</span>
-              <small>ahead</small>
-            </div>
-            <ClockBlock profile={hongKong} now={now} />
-          </div>
-        </article>
-      </section>
-
-      <section className="home-mid-grid">
-        <article className="card overlap-card">
-          <div className="card-head">
-            <div>
-              <div className="eyebrow">THE OVERLAP</div>
-              <h2>Your shared awake hours</h2>
-            </div>
-            <div className="overlap-head-actions">
-              <span className={`pill ${overlap.totalOverlapMin > 0 ? 'pill--gold' : 'pill--soft'}`}>
-                {overlap.totalOverlapMin > 0
-                  ? `${formatWindowDuration(overlap.totalOverlapMin)} together`
-                  : 'No overlap today'}
-              </span>
-              <button
-                type="button"
-                className="text-btn"
-                onClick={onOpenSettings}
-                aria-label="Adjust awake hours in settings"
-              >
-                <SlidersHorizontal size={14} /> Adjust
-              </button>
-            </div>
-          </div>
-
-          <div
-            className="overlap-chart"
-            role="img"
-            aria-label={`Today's awake hours. ${dublin.name}: ${dublin.awakeStart} to ${dublin.awakeEnd} in Dublin. ${hongKong.name}: ${hongKong.awakeStart} to ${hongKong.awakeEnd} in Hong Kong. ${overlap.totalOverlapMin} minutes overlap.`}
-          >
-            <div className="overlap-row overlap-row--axis">
-              <div className="overlap-label" />
-              <div className="overlap-track overlap-axis">
-                {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((hour) => (
-                  <span
-                    key={hour}
-                    className={`axis-tick ${hour === 0 ? 'is-first' : ''} ${hour === 24 ? 'is-last' : ''}`}
-                    style={
-                      hour === 0
-                        ? { left: 0 }
-                        : hour === 24
-                          ? { right: 0 }
-                          : { left: `${(hour / 24) * 100}%` }
-                    }
-                  >
-                    {String(hour).padStart(2, '0')}
-                  </span>
-                ))}
-                <span className="overlap-now overlap-now--axis" style={{ left: `${nowPct}%` }}>
-                  <span className="now-flag">Now</span>
-                </span>
-              </div>
-            </div>
-            <OverlapLane
-              label={dublin.name}
-              city="Dublin"
-              segments={overlap.dublinSegments}
-              colorClass="dublin"
-              nowPct={nowPct}
-            />
-            <OverlapLane
-              label={hongKong.name}
-              city="Hong Kong"
-              segments={overlap.hkSegments}
-              colorClass="hk"
-              nowPct={nowPct}
-            />
-            <OverlapLane
-              label="Together"
-              city="shared"
-              segments={overlap.overlapSegments}
-              colorClass="shared"
-              nowPct={nowPct}
-            />
-            <div className="overlap-axis-caption">Dublin time · 24-hour clock</div>
-          </div>
-
-          {overlap.windows.length > 0 ? (
-            <div className="overlap-windows">
-              {overlap.windows.map((window) => (
-                <div className="window-card" key={`${window.startMin}-${window.endMin}`}>
-                  <div className="window-city">
-                    <span className="window-city-label">Dublin</span>
-                    <strong>{window.dublinRange}</strong>
-                  </div>
-                  <ArrowToArrow />
-                  <div className="window-city">
-                    <span className="window-city-label">Hong Kong</span>
-                    <strong>{window.hkRange}</strong>
-                  </div>
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn--subtle"
-                    onClick={() => void copyWindow(window)}
-                    aria-label={`Copy overlap window ${window.dublinRange} Dublin, ${window.hkRange} Hong Kong`}
-                    title="Copy times"
-                  >
-                    <Copy size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="empty-inline">
-              <span>No awake hours line up today.</span>
-              <button type="button" className="text-btn" onClick={onOpenSettings}>
-                Adjust awake hours
-              </button>
-            </div>
-          )}
-        </article>
-
-        <article className={`active-plan-card tone-${planTiming?.tone ?? 'empty'}`}>
+        <article className="active-plan-card">
           <div className="active-plan-top">
-            <div className="eyebrow eyebrow--gold">
+            <div className="eyebrow active-plan-eyebrow">
               <Pin size={13} /> {activePlan ? 'ACTIVE PLAN' : 'OUR PLAN'}
             </div>
-            <button
-              type="button"
-              className="hero-edit"
-              onClick={() => onNavigate('journey')}
-              aria-label="Open the Hug List"
-              title="Open the Hug List"
-            >
-              <Route size={15} />
-            </button>
           </div>
 
           {activePlan && planTiming ? (
             <>
-              <div className="active-plan-copy">
-                <h2>{activePlan.title}</h2>
-                {activePlan.description ? (
-                  <p className="active-plan-desc">{activePlan.description}</p>
-                ) : null}
-              </div>
+              <h2>{activePlan.title}</h2>
+              {activePlan.description ? (
+                <p className="active-plan-desc">{activePlan.description}</p>
+              ) : null}
               <div className="active-plan-counter">
                 <span className="active-plan-number">{planTiming.big}</span>{' '}
                 {planTiming.unit ? (
@@ -489,92 +255,60 @@ export function Home({
               ) : null}
               <button
                 type="button"
-                className="btn btn--light btn--block"
+                className="text-btn active-plan-link"
                 onClick={() => onNavigate('journey')}
               >
-                Open the Hug List
+                Open the Hug List →
               </button>
             </>
           ) : (
             <>
-              <h2>{hasMilestones ? 'No plan in focus.' : 'A fresh page.'}</h2>
+              <h2>{hasMilestones ? 'No plan in focus.' : 'No plans yet.'}</h2>
               <p className="active-plan-empty-copy">
                 {hasMilestones
-                  ? 'Open the Hug List and pin one plan to Our day — its counter will live here.'
+                  ? 'Choose one on the Hug List and pin it here to see its counter.'
                   : 'Add your first plan on the Hug List — like the paperwork ceremony in Hong Kong — and pin it here.'}
               </p>
               <button
                 type="button"
-                className="btn btn--light btn--block active-plan-cta"
+                className="btn btn--ghost btn--sm active-plan-link-btn"
                 onClick={() => onNavigate('journey')}
               >
-                {hasMilestones ? 'Choose a plan' : 'Open the Hug List'}
+                Open the Hug List
               </button>
             </>
           )}
         </article>
       </section>
 
-      <section className="home-bottom-grid">
-        <button type="button" className="snippet-card" onClick={() => onNavigate('journey')}>
-          <div className="snippet-icon snippet-icon--coral">
-            <Route size={18} />
+      <section className="card clocks-strip">
+        <div className="clocks-grid clocks-strip-grid">
+          <ClockBlock profile={dublin} now={now} />
+          <div className="clock-bridge" aria-hidden="true">
+            <span className="clock-bridge-hours">+{overlap.hoursApart}h</span>
+            <small>ahead</small>
           </div>
-          <div className="snippet-copy">
-            <div className="eyebrow">
-              {activePlan ? 'ALSO ON THE HUG LIST' : 'NEXT ON THE HUG LIST'}
-            </div>
-            <h3>
-              {!hasMilestones
-                ? 'Nothing set in stone yet.'
-                : nextMilestone
-                  ? nextMilestone.title
-                  : activePlan
-                    ? 'Just the active plan for now.'
-                    : 'Every plan ticked off.'}
-            </h3>
-            <p>
-              {!hasMilestones
-                ? 'Add the first plan whenever it becomes real — paperwork, a flight, or a day to look forward to.'
-                : nextMilestone
-                  ? nextMilestone.description || 'A little step closer to the next hug.'
-                  : activePlan
-                    ? 'Add another plan whenever it becomes real.'
-                    : 'The list is clear — and the table has two chairs.'}
-            </p>
-            {hasMilestones ? (
-              <div className="snippet-progress">
-                <div className="progress-bar">
-                  <span style={{ width: `${progressPct}%` }} />
-                </div>
-                <span>
-                  {doneCount} of {totalMilestones} ticked off
-                </span>
-              </div>
-            ) : null}
+          <ClockBlock profile={hongKong} now={now} />
+        </div>
+        <div className="clocks-strip-foot">
+          <div className="clocks-strip-summary">
+            <span className={`pill ${overlap.totalOverlapMin > 0 ? 'pill--gold' : 'pill--soft'}`}>
+              {overlap.totalOverlapMin > 0
+                ? `${formatWindowDuration(overlap.totalOverlapMin)} together`
+                : 'No overlap today'}
+            </span>
+            <span className="clocks-strip-text">
+              {overlap.windows.length > 0
+                ? overlap.windows
+                    .map((window) => `Dublin ${window.dublinRange} = Hong Kong ${window.hkRange}`)
+                    .join(' · ')
+                : 'No shared awake hours today.'}
+            </span>
           </div>
-          <ArrowUpRight className="snippet-arrow" size={18} />
-        </button>
-
-        <button type="button" className="snippet-card" onClick={() => onNavigate('evidence')}>
-          <div className="snippet-icon snippet-icon--teal">
-            <Sprout size={18} />
-          </div>
-          <div className="snippet-copy">
-            <div className="eyebrow">THE EVIDENCE GARDEN</div>
-            <h3>
-              {state.evidence.length === 0
-                ? 'Nothing planted yet.'
-                : `${state.evidence.length} ${state.evidence.length === 1 ? 'memory' : 'memories'} gathered.`}
-            </h3>
-            <p>
-              {latestEvidence
-                ? `Latest: ${latestEvidence.title}. ${state.evidence.length >= 8 ? 'It’s becoming a proper paper trail.' : 'Small entries become a strong paper trail.'}`
-                : 'Start with the first hello, the first flight or a favourite photograph.'}
-            </p>
-          </div>
-          <ArrowUpRight className="snippet-arrow" size={18} />
-        </button>
+          <button type="button" className="text-btn" onClick={onOpenSettings}>
+            Adjust hours
+          </button>
+        </div>
       </section>
 
       <Modal
@@ -639,13 +373,5 @@ export function Home({
         </form>
       </Modal>
     </div>
-  );
-}
-
-function ArrowToArrow() {
-  return (
-    <span className="window-arrow" aria-hidden="true">
-      ↔
-    </span>
   );
 }

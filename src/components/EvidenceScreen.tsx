@@ -5,7 +5,6 @@ import {
   FileText,
   Flag,
   Heart,
-  Info,
   MapPin,
   MessageSquare,
   Plane,
@@ -32,7 +31,6 @@ import {
   formatDatePartsForBadge,
   localDateKey,
 } from '../lib/time';
-import { Avatar } from './Brand';
 import { Modal } from './Modal';
 
 interface EvidenceScreenProps {
@@ -116,9 +114,6 @@ export function EvidenceScreen({
     () => (filter === 'all' ? state.evidence : state.evidence.filter((item) => item.type === filter)),
     [filter, state.evidence],
   );
-
-  const visitCount = counts.visit ?? 0;
-  const doneMilestones = state.milestones.filter((milestone) => milestone.done).length;
 
   const openAddModal = () => {
     setType('visit');
@@ -257,6 +252,7 @@ export function EvidenceScreen({
     const chronological = [...state.evidence].sort(
       (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
     );
+    const doneMilestones = state.milestones.filter((milestone) => milestone.done).length;
     const milestoneRows = state.milestones
       .map(
         (milestone) => `
@@ -377,188 +373,147 @@ export function EvidenceScreen({
     printWindow.focus();
   };
 
-  const emptyFilterLabel = filter === 'all' ? 'memories' : `${EVIDENCE_TYPE_LABELS[filter].toLowerCase()} entries`;
+  const presentTypes = FILTER_ORDER.filter((typeKey) => (counts[typeKey] ?? 0) > 0);
+  const emptyFilterLabel =
+    filter === 'all' ? 'memories' : `${EVIDENCE_TYPE_LABELS[filter].toLowerCase()} entries`;
 
   return (
     <div className="page evidence-page">
-      <header className="page-head">
+      <header className="page-head page-head--with-action">
         <div>
           <div className="eyebrow">THE EVIDENCE GARDEN</div>
-          <h1>A living record of us.</h1>
+          <h1>Our memories.</h1>
           <p className="page-sub">
-            Visits, little receipts and big days — gathered in one calm place for the visa file.
+            Visits, photos, receipts and milestones — kept together for the visa file.
           </p>
         </div>
-        <div className="head-avatar head-avatar--teal">
-          <Sprout size={20} />
-        </div>
+        <button
+          type="button"
+          className="btn btn--primary btn--sm page-head-action"
+          onClick={openAddModal}
+        >
+          <Plus size={16} /> Add a memory
+        </button>
       </header>
 
-      <div className="evidence-note">
-        <span className="evidence-note-icon">
-          <Info size={16} />
-        </span>
-        <p>
-          <strong>An organizer, not legal advice.</strong> Keep passports, bank statements and other
-          sensitive originals in a separate encrypted vault. This garden is the index you attach
-          beside them.
-        </p>
-      </div>
-
       <section className="evidence-toolbar">
-        <div className="evidence-stats">
-          <span className="stat-chip">
-            <strong>{state.evidence.length}</strong> entries
-          </span>
-          <span className="stat-chip">
-            <strong>{visitCount}</strong> {visitCount === 1 ? 'visit' : 'visits'}
-          </span>
-          <span className="stat-chip">
-            <strong>
-              {doneMilestones}/{state.milestones.length}
-            </strong>{' '}
-            steps
-          </span>
-        </div>
+        <select
+          className="evidence-filter"
+          value={filter}
+          onChange={(event) => setFilter(event.target.value as 'all' | EvidenceType)}
+          aria-label="Filter memories"
+        >
+          <option value="all">All entries ({counts.all ?? 0})</option>
+          {presentTypes.map((typeKey) => (
+            <option key={typeKey} value={typeKey}>
+              {EVIDENCE_TYPE_LABELS[typeKey]} ({counts[typeKey] ?? 0})
+            </option>
+          ))}
+        </select>
         <div className="evidence-actions">
-          <button type="button" className="btn btn--ghost btn--sm" onClick={downloadIndex}>
-            <Download size={15} /> Export index
-          </button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={openPrintPack}>
-            <Printer size={15} /> Print pack
-          </button>
-          <button type="button" className="btn btn--primary btn--sm" onClick={openAddModal}>
-            <Plus size={16} /> Add a memory
-          </button>
-        </div>
-      </section>
-
-      <section className="evidence-timeline">
-        <div className="section-head">
-          <div>
-            <div className="eyebrow">THE TIMELINE</div>
-            <h2>Everything in one place</h2>
-          </div>
-        </div>
-
-        <div className="filter-row" role="group" aria-label="Filter evidence by type">
           <button
             type="button"
-            className={`filter-chip ${filter === 'all' ? 'is-active' : ''}`}
-            onClick={() => setFilter('all')}
-            aria-pressed={filter === 'all'}
+            className="btn btn--ghost btn--sm"
+            onClick={downloadIndex}
+            aria-label="Export index"
           >
-            All <span>{counts.all ?? 0}</span>
+            <Download size={15} /> <span>Export</span>
           </button>
-          {FILTER_ORDER.map((typeKey) => (
-            <button
-              key={typeKey}
-              type="button"
-              className={`filter-chip ${filter === typeKey ? 'is-active' : ''}`}
-              onClick={() => setFilter(typeKey)}
-              aria-pressed={filter === typeKey}
-            >
-              {EVIDENCE_TYPE_LABELS[typeKey]} <span>{counts[typeKey] ?? 0}</span>
-            </button>
-          ))}
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={openPrintPack}
+            aria-label="Print pack"
+          >
+            <Printer size={15} /> <span>Print</span>
+          </button>
         </div>
-
-        {filtered.length === 0 ? (
-          <div className="card empty-state">
-            <span className="empty-icon empty-icon--teal">
-              <Sprout size={22} />
-            </span>
-            <h3>
-              {state.evidence.length === 0
-                ? 'A garden starts with one small thing.'
-                : `No ${emptyFilterLabel} yet.`}
-            </h3>
-            <p>
-              {state.evidence.length === 0
-                ? 'Add the first hello, a flight, a receipt or a favourite photograph. Future-you will be glad it’s in one place.'
-                : 'Switch back to All, or add a new memory to this part of the garden.'}
-            </p>
-            <button type="button" className="btn btn--primary btn--sm" onClick={openAddModal}>
-              <Plus size={16} /> Add a memory
-            </button>
-          </div>
-        ) : (
-          <div className="evidence-list">
-            {filtered.map((item) => {
-              const Icon = TYPE_ICONS[item.type];
-              const badge = formatDatePartsForBadge(item.date);
-              const isMilestone = item.source === 'milestone';
-              return (
-                <article key={item.id} className={`evidence-item evidence-item--${item.type}`}>
-                  <div className="evidence-date" aria-label={formatDateKeyLong(item.date)}>
-                    <span className="evidence-day">{badge.day}</span>
-                    <span className="evidence-month">{badge.month}</span>
-                    <span className="evidence-year">{badge.year}</span>
-                  </div>
-                  <div className="evidence-content">
-                    <div className="evidence-head">
-                      <div className="evidence-title-wrap">
-                        <span className={`evidence-type-icon evidence-type-icon--${item.type}`}>
-                          <Icon size={16} />
-                        </span>
-                        <div>
-                          <h3>{item.title}</h3>
-                          <div className="evidence-tags">
-                            <span className="evidence-type-label">
-                              {EVIDENCE_TYPE_LABELS[item.type]}
-                            </span>
-                            {isMilestone ? (
-                              <span className="pill pill--soft">From the Hug List</span>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-                      {!isMilestone ? (
-                        <button
-                          type="button"
-                          className="icon-btn icon-btn--subtle"
-                          onClick={() => void deleteMemory(item)}
-                          disabled={deletingId === item.id}
-                          aria-label={`Remove ${item.title}`}
-                          title="Remove memory"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      ) : null}
-                    </div>
-                    {item.note ? <p className="evidence-text">{item.note}</p> : null}
-                    {item.hasImage ? (
-                      <a
-                        className="evidence-image"
-                        href={api.evidenceImageUrl(token, item.id)}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Open photo attached to ${item.title}`}
-                      >
-                        <img
-                          src={api.evidenceImageUrl(token, item.id)}
-                          alt={`Attachment for ${item.title}`}
-                          loading="lazy"
-                        />
-                      </a>
-                    ) : null}
-                    <div className="evidence-foot">
-                      <span className="evidence-added-by">
-                        <Avatar
-                          member={item.createdBy}
-                          name={state.members[item.createdBy].name}
-                          size="sm"
-                        />
-                        Added by {state.members[item.createdBy].name}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
       </section>
+
+      {filtered.length === 0 ? (
+        <div className="card empty-state">
+          <span className="empty-icon empty-icon--teal">
+            <Sprout size={22} />
+          </span>
+          <h3>
+            {state.evidence.length === 0 ? 'Nothing here yet.' : `No ${emptyFilterLabel} yet.`}
+          </h3>
+          <p>
+            {state.evidence.length === 0
+              ? 'Add a visit, a photo, a receipt or a milestone — future-you will be glad it’s in one place.'
+              : 'Switch back to All entries, or add a new memory.'}
+          </p>
+          <button type="button" className="btn btn--primary btn--sm" onClick={openAddModal}>
+            <Plus size={16} /> Add the first memory
+          </button>
+        </div>
+      ) : (
+        <section className="evidence-list">
+          {filtered.map((item) => {
+            const Icon = TYPE_ICONS[item.type];
+            const badge = formatDatePartsForBadge(item.date);
+            const isMilestone = item.source === 'milestone';
+            return (
+              <article key={item.id} className={`evidence-item evidence-item--${item.type}`}>
+                <div className="evidence-date" aria-label={formatDateKeyLong(item.date)}>
+                  <span className="evidence-day">{badge.day}</span>
+                  <span className="evidence-month">{badge.month}</span>
+                  <span className="evidence-year">{badge.year}</span>
+                </div>
+                <div className="evidence-content">
+                  <div className="evidence-head">
+                    <div className="evidence-title-wrap">
+                      <span className={`evidence-type-icon evidence-type-icon--${item.type}`}>
+                        <Icon size={16} />
+                      </span>
+                      <div>
+                        <h3>{item.title}</h3>
+                        <span className="evidence-type-label">
+                          {EVIDENCE_TYPE_LABELS[item.type]}
+                          {isMilestone ? ' · From the Hug List' : ''}
+                        </span>
+                      </div>
+                    </div>
+                    {!isMilestone ? (
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn--subtle"
+                        onClick={() => void deleteMemory(item)}
+                        disabled={deletingId === item.id}
+                        aria-label={`Remove ${item.title}`}
+                        title="Remove memory"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    ) : null}
+                  </div>
+                  {item.note ? <p className="evidence-text">{item.note}</p> : null}
+                  {item.hasImage ? (
+                    <a
+                      className="evidence-image"
+                      href={api.evidenceImageUrl(token, item.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Open photo attached to ${item.title}`}
+                    >
+                      <img
+                        src={api.evidenceImageUrl(token, item.id)}
+                        alt={`Attachment for ${item.title}`}
+                        loading="lazy"
+                      />
+                    </a>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+
+      <p className="evidence-disclaimer">
+        An organizer, not legal advice. Keep passports, bank statements and other sensitive
+        originals in a separate encrypted vault.
+      </p>
 
       <Modal
         open={addOpen}

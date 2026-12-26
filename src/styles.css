@@ -5116,3 +5116,460 @@ h3 {
     font-size: 24px;
   }
 }
+
+/* Declutter pass: calm Our day, lighter plans, simpler memories */
+.page-head--simple {
+  margin-bottom: 2px;
+}
+
+.page-head--simple h1 {
+  margin-top: 7px;
+}
+
+.page-head--with-action {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.page-head-action {
+  flex: none;
+}
+
+.home-focus-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.next-hug-card--simple {
+  min-height: 280px;
+  padding: 26px 28px 24px;
+}
+
+.next-hug-card--simple .hug-copy {
+  margin: 22px 0 0;
+}
+
+/* Light, calm active-plan card (overrides the earlier berry card) */
+.active-plan-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  min-height: 280px;
+  padding: 26px 28px 24px;
+  gap: 8px;
+}
+
+.active-plan-card::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, #f8b4cc, #f06292);
+}
+
+.active-plan-card h2 {
+  font-size: 27px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.12;
+  margin-top: 4px;
+}
+
+.active-plan-top .eyebrow,
+.active-plan-eyebrow {
+  color: var(--pink-deep);
+}
+
+.active-plan-desc {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+
+.active-plan-counter {
+  margin-top: 12px;
+  gap: 0 7px;
+}
+
+.active-plan-number {
+  color: var(--pink-deep);
+  font-size: clamp(44px, 5vw, 64px);
+}
+
+.active-plan-unit {
+  color: var(--ink-soft);
+  font-size: 25px;
+}
+
+.active-plan-tail {
+  color: var(--ink-soft);
+  font-size: 20px;
+}
+
+.active-plan-detail {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.active-plan-progress {
+  background: rgba(74, 7, 39, 0.08);
+  height: 5px;
+  margin-top: 4px;
+}
+
+.active-plan-progress span {
+  background: linear-gradient(90deg, #f06292, #c2185b);
+}
+
+.active-plan-card .active-plan-link {
+  margin-top: auto;
+  align-self: flex-start;
+  color: var(--pink-deep);
+  text-decoration-color: rgba(194, 24, 91, 0.3);
+  padding-top: 10px;
+  font-size: 12.5px;
+}
+
+.active-plan-link-btn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.active-plan-empty-copy {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 4px 0 0;
+  max-width: 420px;
+}
+
+.clocks-strip {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.clocks-strip-grid {
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+  align-items: center;
+}
+
+.clocks-strip .clock-time {
+  font-size: clamp(34px, 3.4vw, 44px);
+  margin: 5px 0 3px;
+}
+
+.clocks-strip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.clocks-strip-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.clocks-strip-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* Hug List */
+.plans-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.plans-progress .progress-bar {
+  flex: 1;
+  max-width: 320px;
+}
+
+.plans-card {
+  padding: 8px 24px;
+}
+
+.plans-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.plan-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.plan-row:last-child {
+  border-bottom: 0;
+}
+
+.plan-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 4px;
+  color: #fff;
+}
+
+.plan-check.is-done {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--gold);
+}
+
+.plan-row.is-active .plan-check {
+  border-color: var(--pink-deep);
+  box-shadow: 0 0 0 3px rgba(240, 98, 146, 0.12);
+}
+
+.plan-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.plan-title-wrap {
+  min-width: 0;
+}
+
+.plan-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--pink-deep);
+  margin-bottom: 3px;
+}
+
+.plan-title-wrap h3 {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.plan-row.is-done .plan-title-wrap h3 {
+  color: var(--ink-soft);
+}
+
+.plan-icon-actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+.plan-pin.is-active {
+  background: var(--gold-soft);
+  color: var(--pink-deep);
+}
+
+.plan-desc {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0;
+  max-width: 620px;
+}
+
+.plan-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pink-deep);
+  margin: 2px 0 0;
+}
+
+.plan-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.plan-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teal-deep);
+}
+
+.plan-row .milestone-note {
+  margin-top: 2px;
+}
+
+/* Add-plan modal suggestion chips */
+.task-ideas .task-suggestion-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.task-ideas .idea-chip.is-selected {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--cream);
+}
+
+/* Evidence Garden */
+.evidence-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.evidence-filter {
+  width: auto;
+  min-width: 160px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: #fffbfd;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  outline: none;
+  cursor: pointer;
+}
+
+.evidence-filter:focus {
+  border-color: var(--coral);
+  box-shadow: 0 0 0 3px rgba(240, 98, 146, 0.12);
+}
+
+.evidence-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.evidence-disclaimer {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+.evidence-content {
+  gap: 8px;
+}
+
+.evidence-title-wrap h3 {
+  margin-bottom: 2px;
+}
+
+@media (max-width: 900px) {
+  .home-focus-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .next-hug-card--simple {
+    min-height: 240px;
+  }
+
+  .active-plan-card {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-head--with-action {
+    align-items: flex-start;
+  }
+
+  .page-head-action {
+    width: 100%;
+  }
+
+  .plans-card {
+    padding: 4px 16px;
+  }
+
+  .plan-row {
+    padding: 18px 0;
+  }
+
+  .plan-title-wrap h3 {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .next-hug-card--simple {
+    padding: 22px 20px 20px;
+  }
+
+  .active-plan-card {
+    padding: 22px 20px 20px;
+  }
+
+  .clocks-strip {
+    padding: 18px 18px 16px;
+  }
+
+  .clocks-strip .clock-time {
+    font-size: 36px;
+  }
+
+  .evidence-actions {
+    width: 100%;
+  }
+
+  .evidence-actions .btn {
+    flex: 1;
+  }
+
+  .evidence-filter {
+    width: 100%;
+  }
+}

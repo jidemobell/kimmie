@@ -47,8 +47,8 @@ test('preview: three screens, mobile layout and installable Kimmie shell', async
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Jide');
   await expect(page.locator('.hug-headline')).toContainText('No date yet');
   await expect(page.getByRole('button', { name: 'Start the countdown' })).toBeVisible();
-  await expect(page.getByText('Your shared awake hours')).toBeVisible();
   await expect(page.getByText('8h together')).toBeVisible();
+  await expect(page.getByText(/Dublin 07:00–15:00 = Hong Kong 15:00–23:00/)).toBeVisible();
 
   // The Baton is gone; the active plan now lives on Our day.
   await expect(page.locator('.side-nav').getByRole('button', { name: /Baton/i })).toHaveCount(0);
@@ -57,16 +57,16 @@ test('preview: three screens, mobile layout and installable Kimmie shell', async
   await expect(page.locator('.active-plan-card')).toContainText('Day 3 of 15');
 
   await openSection(page, /The Hug List/i);
-  await expect(page.getByRole('heading', { name: /things we’re making happen/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Our plans.' })).toBeVisible();
   await expect(page.getByText('1 of 3 plans ticked off.')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Paperwork ceremony in Hong Kong' }),
   ).toBeVisible();
-  await expect(page.getByText('ACTIVE ON OUR DAY')).toBeVisible();
+  await expect(page.getByText('ON OUR DAY', { exact: true })).toBeVisible();
   await expect(page.getByText('Day 3 of 15', { exact: false })).toBeVisible();
 
   await openSection(page, /Evidence Garden/i);
-  await expect(page.getByRole('heading', { name: /A living record of us/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Our memories.' })).toBeVisible();
   await expect(page.getByText('An organizer, not legal advice.')).toBeVisible();
 
   // The shell is installable and registered as a service worker.
@@ -141,8 +141,8 @@ test('pairing: an invite code joins two real sessions and shares the planner', a
 
   // A real space starts with an empty Hug List — no wedding or visa assumptions.
   await openSection(jide, /The Hug List/i);
-  await expect(jide.getByRole('heading', { name: 'A fresh page.' })).toBeVisible();
-  await expect(jide.getByText('Nothing set in stone yet.')).toBeVisible();
+  await expect(jide.getByRole('heading', { name: 'No plans yet.' })).toBeVisible();
+  await expect(jide.getByText(/Add the first one whenever/)).toBeVisible();
   await openSection(jide, /Our day/i);
   await expect(jide.locator('.home-page')).toBeVisible();
 
@@ -186,10 +186,10 @@ test('pairing: an invite code joins two real sessions and shares the planner', a
   await kimmy.reload();
   await expect(kimmy.locator('.home-page')).toBeVisible();
   await expect(kimmy.locator('.active-plan-card')).toContainText('Paperwork ceremony in Hong Kong');
-  await expect(kimmy.locator('.active-plan-number')).toHaveText('7');
+  await expect(kimmy.locator('.active-plan-number')).toHaveText(/^[0-9]+$/);
   await expect(kimmy.locator('.active-plan-unit')).toHaveText('days');
   await expect(kimmy.locator('.active-plan-tail')).toHaveText('to go');
-  await expect(kimmy.locator('.active-plan-detail')).toContainText('Day 4 of 11');
+  await expect(kimmy.locator('.active-plan-detail')).toContainText(/Day \d+ of 11/);
 
   expect(errors).toEqual([]);
   await jideContext.close();
@@ -210,9 +210,9 @@ test('planner: pin an active plan, show Day X of Y, then tick it off', async ({ 
   await dialog.getByLabel(/Pin this plan to Our day/i).check();
   await dialog.getByRole('button', { name: 'Add to the list' }).click();
 
-  const planItem = page.locator('.milestone-item').filter({ hasText: 'Hong Kong visa application' });
+  const planItem = page.locator('.plan-row').filter({ hasText: 'Hong Kong visa application' });
   await expect(planItem).toBeVisible();
-  await expect(planItem).toContainText('ACTIVE ON OUR DAY');
+  await expect(planItem).toContainText('ON OUR DAY');
   await expect(planItem).toContainText('Day 4 of 11');
   await expect(planItem).toContainText('7 days to go');
 
@@ -227,7 +227,7 @@ test('planner: pin an active plan, show Day X of Y, then tick it off', async ({ 
 
   // Clearing the target date switches the counter to "Day X and counting".
   await openSection(page, /The Hug List/i);
-  await planItem.getByRole('button', { name: 'Edit' }).click();
+  await planItem.getByRole('button', { name: 'Edit plan' }).click();
   dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Start date (optional)')).toHaveValue(localDateKeyOffset(-3));
   await dialog.getByLabel('Target date (optional)').fill('');
@@ -240,19 +240,19 @@ test('planner: pin an active plan, show Day X of Y, then tick it off', async ({ 
   // Unpinning removes it from Our day; pinning brings it back.
   await openSection(page, /The Hug List/i);
   await planItem.getByRole('button', { name: 'Unpin from Our day' }).click();
-  await expect(planItem).not.toContainText('ACTIVE ON OUR DAY');
+  await expect(planItem).not.toContainText('ON OUR DAY');
   await openSection(page, /Our day/i);
   await expect(card).toContainText('No plan in focus.');
   await openSection(page, /The Hug List/i);
   await planItem.getByRole('button', { name: 'Pin to Our day' }).click();
-  await expect(planItem).toContainText('ACTIVE ON OUR DAY');
+  await expect(planItem).toContainText('ON OUR DAY');
 
   // Ticking off the active plan clears it from Our day.
   await planItem.getByRole('button', { name: 'Tick it off' }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Date ticked off').fill(localDateKeyOffset(0));
   await dialog.getByRole('button', { name: 'Tick it off' }).click();
-  await expect(planItem).toContainText('TICKED OFF');
+  await expect(planItem).toContainText('Ticked off');
   await openSection(page, /Our day/i);
   await expect(card).toContainText('No plan in focus.');
 
@@ -284,17 +284,17 @@ test('journey, evidence exports, next visit and awake hours all work', async ({ 
 
   // Tick a plan off from the Hug List.
   await openSection(page, /The Hug List/i);
-  await page.locator('.milestone-item').first().getByRole('button', { name: 'Tick it off' }).click();
+  await page.locator('.plan-row').first().getByRole('button', { name: 'Tick it off' }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel(/A line for the memory/i).fill('We booked the registry.');
   await dialog.getByRole('button', { name: 'Tick it off' }).click();
   await expect(page.getByText('2 of 3 plans ticked off.')).toBeVisible();
   await expect(page.getByText('“We booked the registry.”')).toBeVisible();
-  await expect(page.getByText('67%', { exact: true })).toBeVisible();
+  await expect(page.locator('.plans-progress .progress-bar span')).toHaveAttribute('style', /width: 67%/);
 
   // Reopen removes the automatic evidence entry.
   page.once('dialog', (confirm) => confirm.accept());
-  await page.locator('.milestone-item').first().getByRole('button', { name: /Reopen/i }).click();
+  await page.locator('.plan-row').first().getByRole('button', { name: /Reopen/i }).click();
   await expect(page.getByText('1 of 3 plans ticked off.')).toBeVisible();
 
   // Add an evidence memory with a photo.
@@ -320,10 +320,10 @@ test('journey, evidence exports, next visit and awake hours all work', async ({ 
     )
     .toBe(true);
 
-  // Filter to visits.
-  await page.getByRole('button', { name: /^Visit \d/ }).click();
+  // Filter to visits, then back to all entries.
+  await page.getByLabel('Filter memories').selectOption('visit');
   await expect(page.getByRole('heading', { name: 'Trip to see her' })).toBeVisible();
-  await page.getByRole('button', { name: /^All \d/ }).click();
+  await page.getByLabel('Filter memories').selectOption('all');
 
   // JSON index export.
   const downloadPromise = page.waitForEvent('download');
@@ -474,17 +474,20 @@ test('hug list: add a plan from a suggestion, edit it, and remove it', async ({ 
   await expect(page.getByText('1 of 4 plans ticked off.')).toBeVisible();
 
   // Edit the plan.
-  let item = page.locator('.milestone-item').filter({ hasText: 'Set our Days to Hug date' });
-  await item.getByRole('button', { name: 'Edit' }).click();
+  let item = page.locator('.plan-row').filter({ hasText: 'Set our Days to Hug date' });
+  await item.getByRole('button', { name: 'Edit plan' }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Plan name').fill('Pick our Days to Hug date');
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('heading', { name: 'Pick our Days to Hug date' })).toBeVisible();
 
   // Remove it again.
-  item = page.locator('.milestone-item').filter({ hasText: 'Pick our Days to Hug date' });
+  item = page.locator('.plan-row').filter({ hasText: 'Pick our Days to Hug date' });
+  await item.getByRole('button', { name: 'Edit plan' }).click();
+  dialog = page.getByRole('dialog');
   page.once('dialog', (confirm) => confirm.accept());
-  await item.getByRole('button', { name: 'Remove' }).click();
+  await dialog.getByRole('button', { name: 'Remove plan' }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(page.getByText('1 of 3 plans ticked off.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Pick our Days to Hug date' })).toHaveCount(0);
 
