@@ -319,6 +319,9 @@ function readTaskLink(value: unknown): string {
   if (link.length > 500) {
     throw new HttpError(400, 'Keep the plan link under 500 characters.');
   }
+  if (link.startsWith('/') && !link.startsWith('//')) {
+    return link;
+  }
   let parsed: URL;
   try {
     parsed = new URL(link);
@@ -1163,6 +1166,25 @@ app.delete('/api/space/photo', requireAuth, (_req, res) => {
   saveDb();
   res.json(serializeSpace(auth.space, auth.member));
 });
+
+/** Private plan page: only served to a valid member token, never as a public static file. */
+function sendPlanPage(_req: Request, res: Response): void {
+  const planPath = path.join(DIST_DIR, 'plan.html');
+  if (!fs.existsSync(planPath)) {
+    throw new HttpError(404, 'The plan page is not available in this build.');
+  }
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'",
+  );
+  res.sendFile(planPath);
+}
+
+app.get('/api/plan', requireAuth, sendPlanPage);
+app.get('/plan.html', requireAuth, sendPlanPage);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'That API route does not exist.' });

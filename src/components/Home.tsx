@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import type { MemberId, MemberProfile, SpaceState } from '../../shared/types';
 import api, { ApiError } from '../lib/api';
-import { getPlanTiming } from '../lib/plan';
+import { getPlanTiming, planLinkHref } from '../lib/plan';
 import {
   computeDayOverlap,
   daysBetweenDateKeys,
@@ -359,7 +359,7 @@ export function Home({
               {activePlan.link ? (
                 <a
                   className="active-plan-doc-link"
-                  href={activePlan.link}
+                  href={planLinkHref(activePlan.link, token)}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

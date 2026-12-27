@@ -10,7 +10,8 @@
   - Days to Hug starts **unset** on purpose. There is no assumed date for a visit, visa, flight, or reunion. Set the date only when it is confirmed; edit or clear it at any time.
   - **Active plan card** — one plan from the Hug List is pinned here. If it has dates, it shows a live duration counter: countdown to the target (“12 days to go · Day 3 of 15”), “Day X and counting” when there’s no target, or “Starts in N days”. With both start and target dates it also shows a progress bar.
 - **Our photo** — a small titled polaroid beside the greeting on *Our day*. Tap it to add or change a photo of the two of you (JPG, PNG or WebP, up to 8 MB); the × removes it. One shared photo per space, stored with the space on the server and shown to both partners.
-- **The Hug List** — the planner: a flexible list of plans and milestones that starts **empty**. Nothing about the wedding, visa route, or destination is assumed. Add plans whenever they become real; edit or remove them any time. A few optional quick-add ideas are included as starting points, and every plan can be edited or removed. Each plan can have optional start and target dates and can be pinned as the single active plan on Our day. A plan can also carry an optional **link** (http/https only) — shown as an **Open our plan** button on the Hug List row and on Our day when pinned, for example to a shared plan document or booking. Ticking a plan off adds a dated Evidence Garden entry and clears its active pin; reopening or removing it takes that entry with it.
+- **The Hug List** — the planner: a flexible list of plans and milestones that starts **empty**. Nothing about the wedding, visa route, or destination is assumed. Add plans whenever they become real; edit or remove them any time. A few optional quick-add ideas are included as starting points, and every plan can be edited or removed. Each plan can have optional start and target dates and can be pinned as the single active plan on Our day. A plan can also carry an optional **link** — an http/https URL or a same-origin path such as `/api/plan` — shown as an **Open our plan** button on the Hug List row and on Our day when pinned. Ticking a plan off adds a dated Evidence Garden entry and clears its active pin; reopening or removing it takes that entry with it.
+- **Our Hug Plan page** — a private, self-contained plan document served at `GET /api/plan` only to a valid member token. From a Hug List plan, tap **Use our Kimmie plan doc** to link to it. It is never served as a public static file (the route guards `dist/plan.html`, which is also excluded from the service-worker precache) and is sent with `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and a strict CSP. Checklist ticks save in the browser on each device — use the page's JSON backup export/import to move progress between phones. Source: `public/plan.html`.
 - **Evidence Garden** — visits, flights, photos, receipts, messages, and Hug List plans in one chronological timeline. Add a photo (up to 8 MB), filter by type, export a JSON index, or tap **PDF** to open the branded **Evidence Index** (real Kimmie logo, A4 print styles) → Print / Save as PDF.
 - **Private invite flow** — one phone creates the space; Kimmie shares a 6-character code, link, or QR; the other phone joins. No account or app store required.
 - **Use on another device** — the invite is single-use (one seat per partner). To open the same space in a second browser, **Settings → Copy device link** and open that private link there; it signs in as that member and is stripped from the address bar on load.
@@ -103,9 +104,10 @@ src/
   lib/install.ts          beforeinstallprompt / standalone / WhatsApp-browser detection
   lib/push.ts             Web Push permission, VAPID subscription and unsubscribe helpers
 public/push-sw.js         push + notificationclick handlers imported by the generated service worker
+public/plan.html          private Hug Plan page, served only via token-gated /api/plan (not precached)
   styles.css              warm plum-and-rose theme and responsive layout
 server/
-  index.ts                Express 5 API, invite pairing, planner + evidence, static PWA serving
+  index.ts                Express 5 API, invite pairing, planner + evidence, private plan route, static PWA serving
 shared/
   types.ts                shared types and optional Hug List suggestions
 tests/
@@ -121,5 +123,7 @@ vite.config.ts            Vite + vite-plugin-pwa manifest/service worker
 ## Data & privacy
 
 Spaces are only reachable with a member token created at pairing. **Device links contain that member token in the URL fragment** — anyone holding the link can open that side of the space, so treat it like a password and only open it on your own devices. The JSON index export and print pack deliberately exclude tokens and invite codes. The offline cache is a `localStorage` snapshot of the last synced space on that device; **Leave this device** clears it.
+
+The private Hug Plan link (`/api/plan?token=…`) also carries the member token in the query string so a browser tab can load it; Kimmie appends it when you tap **Open our plan**, so you never type or store the token in the plan itself. The page sets `Referrer-Policy: no-referrer`, is never cached by shared caches, is `noindex`, and is excluded from the public static build route. Anyone sent a full plan URL can open the plan until that member token is rotated — share the link only with each other.
 
 For the real-world next step: deploy over HTTPS, back up `DATA_DIR`, and add encrypted storage / account recovery before relying on it for sensitive identity or travel documents.

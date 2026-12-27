@@ -5761,3 +5761,9 @@ h3 {
 .active-plan-doc-link:hover {
   background: var(--berry-soft);
 }
+
+.plan-doc-btn {
+  align-self: flex-start;
+  margin-top: -6px;
+  font-size: 12px;
+}

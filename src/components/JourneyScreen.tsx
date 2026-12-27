@@ -15,7 +15,7 @@ import {
   type SpaceState,
 } from '../../shared/types';
 import api, { ApiError } from '../lib/api';
-import { getPlanTiming } from '../lib/plan';
+import { getPlanTiming, planLinkHref } from '../lib/plan';
 import { formatDateKeyShort, localDateKey } from '../lib/time';
 import { Modal } from './Modal';
 
@@ -370,7 +370,7 @@ export function JourneyScreen({
                       {milestone.link ? (
                         <a
                           className="plan-link"
-                          href={milestone.link}
+                          href={planLinkHref(milestone.link, token)}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
@@ -458,8 +458,11 @@ export function JourneyScreen({
                 <label className="field">
                   <span>Plan link (optional)</span>
                   <input
-                    type="url"
+                    type="text"
                     inputMode="url"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={linkValue}
                     onChange={(event) => {
                       setLinkValue(event.target.value.slice(0, 500));
@@ -467,11 +470,26 @@ export function JourneyScreen({
                         setModalError('');
                       }
                     }}
-                    placeholder="https://…"
+                    placeholder="https://… or /api/plan"
                     maxLength={500}
                   />
-                  <small>Shows as an “Open our plan” button on this plan and on Our day.</small>
+                  <small>
+                    Shows as an “Open our plan” button on this plan and on Our day. Use a full
+                    https:// link, or the private Kimmie plan doc.
+                  </small>
                 </label>
+                <button
+                  type="button"
+                  className="text-btn plan-doc-btn"
+                  onClick={() => {
+                    setLinkValue('/api/plan');
+                    if (modalError) {
+                      setModalError('');
+                    }
+                  }}
+                >
+                  Use our Kimmie plan doc
+                </button>
                 <div className="form-grid">
                   <label className="field">
                     <span>Start date (optional)</span>

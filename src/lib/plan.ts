@@ -25,6 +25,18 @@ export interface PlanTiming {
 const dayWord = (days: number): string => (Math.abs(days) === 1 ? 'day' : 'days');
 
 /**
+ * Resolves a plan's stored link to an href. Same-origin paths (like /api/plan)
+ * get the current member token so private Kimmie pages open in the browser.
+ */
+export function planLinkHref(link: string, token: string): string {
+  if (!link.startsWith('/')) {
+    return link;
+  }
+  const separator = link.includes('?') ? '&' : '?';
+  return `${link}${separator}token=${encodeURIComponent(token)}`;
+}
+
+/**
  * Planner counter for a milestone: countdown to target, "Day X of Y" while in
  * progress, or a gentle note when dates aren't set yet.
  */

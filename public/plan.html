@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hug Plan · Our Hong Kong 2027</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<style>
+  :root{
+    --paper:#f4f0e7; --card:#ffffff; --ink:#1d2430; --ink-soft:#445063; --muted:#687384; --faint:#95a0ae;
+    --line:#e7e1d5; --line-2:#d8d0c0;
+    --crimson:#b23a2e; --crimson-deep:#8c2a21; --crimson-soft:#fbede9; --crimson-line:#f1d4cd;
+    --green:#1d7a59; --green-soft:#e7f4ee; --green-line:#cfe8dc;
+    --amber:#b96f08; --amber-soft:#fdf1df;
+    --indigo:#3b4b8f; --indigo-soft:#eef0fb; --indigo-line:#d9dff4;
+    --shadow: 0 1px 2px rgba(29,36,48,.04), 0 20px 44px -26px rgba(29,36,48,.28);
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+  body{
+    margin:0; color:var(--ink); font:15.5px/1.6 var(--sans);
+    background:
+      radial-gradient(1200px 620px at 88% -8%, rgba(178,58,46,.10), transparent 62%),
+      radial-gradient(900px 560px at -12% 4%, rgba(59,75,143,.08), transparent 58%),
+      linear-gradient(180deg, #f8f5ee 0%, var(--paper) 60%);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{ color:inherit; }
+  .wrap{ max-width:840px; margin:0 auto; padding:0 20px 56px; }
+
+  /* Sticky top bar */
+  .topbar{ position:sticky; top:0; z-index:50; background:rgba(247,244,236,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid rgba(216,208,192,.62); }
+  .topbar-inner{ max-width:840px; margin:0 auto; padding:10px 20px; display:flex; align-items:center; gap:14px; }
+  .brand{ display:flex; align-items:center; gap:9px; text-decoration:none; font-size:13.5px; font-weight:700; white-space:nowrap; }
+  .brand-mark{ width:27px; height:27px; border-radius:50%; display:grid; place-items:center; background:var(--crimson); color:#fff; font:800 10px/1 var(--sans); letter-spacing:.04em; }
+  .brand small{ font-weight:500; color:var(--muted); }
+  .top-progress{ margin-left:auto; display:flex; align-items:center; gap:10px; min-width:0; }
+  .bar{ width:150px; height:6px; border-radius:99px; background:#e6dfd0; overflow:hidden; }
+  .bar i{ display:block; height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,var(--crimson),#d4684b); transition:width .35s ease; }
+  #count{ font-size:12px; font-weight:700; color:var(--ink-soft); white-space:nowrap; }
+
+  /* Hero */
+  .hero{ position:relative; padding:48px 0 8px; }
+  .eyebrow{ margin:0 0 12px; font-size:11.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--crimson); display:flex; align-items:center; gap:9px; }
+  .eyebrow::before{ content:""; width:22px; height:1.5px; background:var(--crimson); }
+  h1{ margin:0 0 14px; font:600 54px/1.02 var(--serif); letter-spacing:-.018em; }
+  .lede{ margin:0 0 16px; max-width:590px; font-size:16px; color:var(--ink-soft); }
+  .lede strong{ color:var(--ink); }
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:26px; position:relative; z-index:1; }
+  .chip{ display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; border:1px solid var(--line-2); background:#fff; font-size:11.5px; font-weight:700; color:var(--ink-soft); box-shadow:0 1px 0 rgba(29,36,48,.04); }
+  .chip::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--green); }
+  .thesis{ max-width:620px; margin:0 0 14px; padding:10px 13px; border-left:3px solid var(--crimson); border-radius:0 10px 10px 0; background:#fffaf7; font-size:13px; line-height:1.5; color:var(--ink-soft); }
+  .thesis strong{ color:var(--ink); }
+  .stamp{ position:absolute; right:2px; top:44px; width:128px; height:128px; transform:rotate(-9deg); pointer-events:none; }
+  .stamp .ring{ position:relative; width:100%; height:100%; border-radius:50%; border:2px solid rgba(178,58,46,.42); display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--crimson); }
+  .stamp .ring::before{ content:""; position:absolute; inset:6px; border-radius:50%; border:1px dashed rgba(178,58,46,.36); }
+  .stamp span{ font:800 8px/1.6 var(--sans); letter-spacing:.2em; text-transform:uppercase; }
+  .stamp b{ font:700 30px/1.05 var(--serif); letter-spacing:.02em; }
+  .stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .stat{ position:relative; overflow:hidden; padding:15px 16px 13px; border-radius:16px; border:1px solid var(--line); background:var(--card); box-shadow:var(--shadow); }
+  .stat::before{ content:""; position:absolute; left:0; right:0; top:0; height:3px; background:var(--line-2); opacity:.55; }
+  .stat.hot::before{ background:var(--crimson); opacity:1; }
+  .stat .k{ margin:0 0 5px; font-size:10px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); }
+  .stat .v{ margin:0; font:600 19px/1.2 var(--serif); letter-spacing:-.01em; }
+  .stat .n{ margin:4px 0 0; font-size:12px; color:var(--muted); }
+
+  /* Cards and section heads */
+  .card{ margin-top:18px; padding:26px 28px 24px; border-radius:20px; border:1px solid var(--line); background:var(--card); box-shadow:var(--shadow); }
+  .sec-head{ display:flex; align-items:flex-start; flex-wrap:wrap; gap:12px; }
+  .sec-num{ flex:0 0 auto; margin-top:3px; padding:6px 8px; border-radius:9px; border:1px solid var(--crimson-line); background:var(--crimson-soft); color:var(--crimson-deep); font:800 11px/1 var(--sans); letter-spacing:.08em; }
+  .sec-head h2{ margin:0; font:600 25px/1.15 var(--serif); letter-spacing:-.012em; }
+  .sec-sub{ margin:3px 0 0; font-size:13.5px; color:var(--muted); }
+  .sec-count{ margin-left:auto; align-self:flex-start; white-space:nowrap; padding:4px 10px; border-radius:999px; background:var(--indigo-soft); border:1px solid var(--indigo-line); color:var(--indigo); font-size:11.5px; font-weight:700; }
+
+  /* Journey steps */
+  .steps{ list-style:none; margin:20px 0 0; padding:0; }
+  .steps li{ position:relative; padding:0 0 22px 44px; }
+  .steps li:last-child{ padding-bottom:0; }
+  .steps li::before{ content:attr(data-n); position:absolute; left:0; top:-1px; z-index:1; width:29px; height:29px; border-radius:50%; display:grid; place-items:center; background:var(--crimson-soft); border:1px solid var(--crimson-line); color:var(--crimson-deep); font:800 12px/1 var(--sans); }
+  .steps li::after{ content:""; position:absolute; left:14px; top:30px; bottom:0; width:1.5px; background:linear-gradient(180deg,var(--line-2),rgba(216,208,192,.15)); }
+  .steps li:last-child::after{ display:none; }
+  .steps li.go::before{ background:var(--crimson); border-color:var(--crimson); color:#fff; }
+  .steps .when{ margin:0 0 2px; font-size:11.5px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--crimson); }
+  .steps .what{ display:flex; flex-wrap:wrap; align-items:center; gap:5px 9px; font-size:16.5px; font-weight:700; line-height:1.35; }
+  .steps .how{ margin-top:3px; max-width:650px; font-size:14.5px; color:var(--ink-soft); }
+  .steps .how a{ color:var(--crimson-deep); text-decoration:underline; text-decoration-color:rgba(140,42,33,.35); text-underline-offset:2px; }
+  .steps .how a:hover{ text-decoration-color:currentColor; }
+  .tag{ display:inline-block; padding:3px 8px; border-radius:99px; border:1px solid var(--green-line); background:var(--green-soft); color:var(--green); font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+  .tag.hot{ background:var(--crimson); border-color:var(--crimson); color:#fff; }
+
+  /* Documents checklist */
+  .legend{ display:flex; flex-wrap:wrap; align-items:center; gap:7px 16px; margin:12px 0 14px; font-size:12px; color:var(--muted); }
+  .legend .pill{ display:inline-flex; align-items:center; gap:6px; }
+  .legend .sw{ display:inline-block; width:12px; height:12px; border-radius:4px; border:1.5px solid #c3bca9; background:#fff; }
+  .legend .sw.doing{ background:var(--amber); border-color:var(--amber); }
+  .legend .sw.done{ background:var(--green); border-color:var(--green); }
+  .legend .hint{ margin-left:auto; color:var(--faint); font-size:11.5px; }
+  .tools{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:16px; padding:10px 12px; border:1px solid var(--line); border-radius:13px; background:#fbf9f4; }
+  .tool{ font:inherit; font-size:12px; font-weight:700; padding:6px 11px; border-radius:8px; border:1px solid var(--line-2); background:#fff; color:var(--ink); cursor:pointer; transition:border-color .15s, color .15s, background .15s; }
+  .tool:hover{ border-color:var(--crimson); color:var(--crimson-deep); }
+  .tool.primary{ background:var(--crimson); border-color:var(--crimson); color:#fff; }
+  .tool.primary:hover{ background:var(--crimson-deep); border-color:var(--crimson-deep); color:#fff; }
+  .tools-status{ margin-left:auto; font-size:11.5px; color:var(--muted); }
+  .cols{ display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+  .col h3{ display:flex; align-items:baseline; gap:7px; margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--ink); }
+  .col h3 span{ font-size:11.5px; font-weight:500; letter-spacing:.01em; text-transform:none; color:var(--muted); }
+  .check{ display:flex; align-items:flex-start; gap:9px; margin:0 -8px; padding:6px 8px; border-radius:9px; font-size:14px; line-height:1.45; cursor:pointer; user-select:none; transition:background .15s; }
+  .check:hover{ background:#faf7f0; }
+  .check input{ flex:0 0 17px; width:17px; height:17px; margin:2px 0 0; display:grid; place-items:center; appearance:none; -webkit-appearance:none; border:1.5px solid #c3bca9; border-radius:5px; background:#fff; cursor:pointer; transition:background .15s, border-color .15s; }
+  .check input:checked{ background:var(--green); border-color:var(--green); }
+  .check input:checked::after{ content:""; width:4px; height:8px; border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg) translate(-1px,-1px); }
+  .check input:indeterminate{ background:var(--amber); border-color:var(--amber); }
+  .check input:indeterminate::after{ content:""; width:8px; height:2px; border-radius:1px; background:#fff; }
+  .check input:focus-visible{ outline:2px solid var(--indigo); outline-offset:2px; }
+  .check .txt{ flex:1 1 auto; min-width:0; }
+  .check input:checked + .txt{ color:var(--faint); text-decoration:line-through; text-decoration-color:#b7b0a0; }
+  .check[data-state="doing"] .txt{ color:#8a5a08; font-weight:600; }
+  .check .due{ flex:0 0 auto; margin:1px 0 0 2px; padding:2px 7px; border-radius:999px; border:1px solid var(--crimson-line); background:var(--crimson-soft); color:var(--crimson-deep); font-size:10.5px; font-weight:800; letter-spacing:.02em; white-space:nowrap; }
+  .check[data-state="done"] .due{ background:#f1eee6; border-color:var(--line); color:var(--faint); }
+  .check a{ color:inherit; text-decoration:underline; text-decoration-color:rgba(140,42,33,.4); text-underline-offset:2px; }
+  .check a:hover{ text-decoration-color:currentColor; }
+  .sponsor{ margin-top:14px; padding:13px 15px 12px; border:1px solid var(--green-line); border-radius:13px; background:#f4faf6; }
+  .sponsor-title{ margin:0 0 7px; font-size:10.5px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--green); }
+  .sponsor ul{ list-style:none; margin:0; padding:0; font-size:13px; }
+  .sponsor li{ position:relative; margin-bottom:4px; padding-left:19px; line-height:1.45; }
+  .sponsor li::before{ content:"✓"; position:absolute; left:0; top:0; color:var(--green); font-weight:800; }
+  .sponsor .hint{ margin:7px 0 0; font-size:11.5px; color:var(--muted); }
+  .footnote{ margin:16px 0 0; padding-top:12px; border-top:1px dashed var(--line-2); font-size:12px; color:var(--muted); }
+
+  /* Registry wedding */
+  #wedding .sec-num{ background:var(--indigo-soft); border-color:var(--indigo-line); color:var(--indigo); }
+  .facts{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0 16px; }
+  .facts div{ padding:10px 13px; border:1px solid var(--indigo-line); border-radius:12px; background:#f7f8fd; }
+  .facts b{ display:block; font:600 19px/1.2 var(--serif); color:var(--indigo); }
+  .facts span{ font-size:11.5px; color:var(--muted); }
+  .wgroup{ display:flex; align-items:center; gap:9px; margin:18px 0 6px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--indigo); }
+  .wgroup::after{ content:""; flex:1; height:1px; background:var(--indigo-line); }
+  #wedding .check .due{ background:var(--indigo-soft); border-color:var(--indigo-line); color:var(--indigo); }
+  #wedding .check[data-state="done"] .due{ background:#f1eee6; border-color:var(--line); color:var(--faint); }
+  .wnote{ margin:16px 0 0; padding:11px 14px; border-left:3px solid var(--indigo); border-radius:0 10px 10px 0; background:#f7f8fd; font-size:12.5px; line-height:1.55; color:var(--ink-soft); }
+
+  /* Good to know */
+  .notes{ list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:10px 24px; margin:16px 0 0; padding:0; }
+  .notes li{ position:relative; padding-left:18px; font-size:13.5px; line-height:1.5; color:var(--ink-soft); }
+  .notes li::before{ content:""; position:absolute; left:2px; top:8px; width:6px; height:6px; border-radius:50%; background:var(--crimson); opacity:.6; }
+  .notes strong{ color:var(--ink); }
+  .notes a{ color:var(--crimson-deep); text-decoration:underline; text-underline-offset:2px; }
+
+  /* Links */
+  .links{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .links a{ display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:10px; border:1px solid var(--line); background:#fbf9f4; font-size:12.5px; font-weight:700; color:var(--ink); text-decoration:none; transition:border-color .15s, color .15s, background .15s; }
+  .links a::after{ content:"↗"; font-size:11px; opacity:.5; }
+  .links a:hover{ border-color:var(--crimson); color:var(--crimson-deep); background:#fff; }
+  .links a.primary{ background:var(--crimson); border-color:var(--crimson); color:#fff; }
+  .links a.primary:hover{ background:var(--crimson-deep); border-color:var(--crimson-deep); }
+
+  footer{ padding:26px 0 6px; text-align:center; font-size:12px; color:var(--muted); }
+  footer a{ color:inherit; }
+
+  /* Responsive */
+  @media (max-width:720px){
+    h1{ font-size:42px; }
+    .stamp{ display:none; }
+    .stats{ grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:640px){
+    .card{ padding:22px 18px 20px; border-radius:17px; }
+    .cols{ grid-template-columns:1fr; gap:24px; }
+    .notes{ grid-template-columns:1fr; }
+    .bar{ width:90px; }
+    .brand small{ display:none; }
+    .legend .hint{ margin-left:0; }
+    .tools-status{ margin-left:0; flex-basis:100%; }
+    .facts{ grid-template-columns:1fr; }
+  }
+  @media (max-width:420px){
+    h1{ font-size:35px; }
+    .stats{ grid-template-columns:1fr; }
+  }
+  @media print{
+    body{ background:#fff; }
+    .topbar,.tools,.links{ display:none !important; }
+    .card,.stat{ box-shadow:none; break-inside:avoid; border-color:#ccc; }
+  }
+</style>
+</head>
+<body id="top">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-mark">HK</span><span>Hug Plan <small>· our Hong Kong 2027</small></span></a>
+    <div class="top-progress" aria-live="polite" title="Document checklist progress">
+      <span class="bar"><i id="bar"></i></span>
+      <span id="count">0 / 12 done</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Our plan · Hong Kong SAR</p>
+    <h1>Our Hong Kong<br>Plan</h1>
+    <p class="lede">Jide (Nigerian passport, Irish resident) &amp; Kimmy (Hong Kong) · one visit · one registry wedding · <strong>Hong Kong only</strong></p>
+    <p class="thesis"><strong>One trip · one application.</strong> A single Hong Kong visit e-Visa covers the stay — the registry wedding happens inside it, not as a second visa. The marriage notice runs in parallel.</p>
+    <div class="chips">
+      <span class="chip">Apply online</span>
+      <span class="chip">No embassy visit</span>
+      <span class="chip">No TE letter</span>
+      <span class="chip">Passport stays with you</span>
+    </div>
+    <div class="stamp" aria-hidden="true"><div class="ring"><span>Hong Kong</span><b>HK</b><span>Feb · 2027</span></div></div>
+    <div class="stats">
+      <div class="stat hot"><p class="k">Submit by</p><p class="v">Mon 28 Dec</p><p class="n">2026 · Online via GovHK</p></div>
+      <div class="stat"><p class="k">Enter Hong Kong</p><p class="v">Sat 20 Feb</p><p class="n">2027 · Declare on the form</p></div>
+      <div class="stat"><p class="k">Fee</p><p class="v">HK$330</p><p class="n">Paid after approval</p></div>
+      <div class="stat"><p class="k">e-Visa in hand</p><p class="v">Early–mid Feb</p><p class="n">2027 · ~4 weeks processing</p></div>
+    </div>
+  </section>
+
+  <section class="card" id="journey">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <div>
+        <h2>The journey</h2>
+        <p class="sec-sub">One application, one trip — from the online form to landing in Hong Kong and the registry ceremony.</p>
+      </div>
+    </div>
+    <ol class="steps">
+      <li data-n="1">
+        <div class="when">Now → Mon 28 Dec 2026</div>
+        <div class="what">Prepare documents &amp; confirm sponsor</div>
+        <div class="how">Jide gathers the applicant documents; Kimmy fills in form <strong><a href="https://www.immd.gov.hk/pdforms/ID1003B.pdf" target="_blank" rel="noopener">ID 1003B</a></strong> and sends her HKID copy + work-visa documents. Kimmy qualifies as sponsor: <strong>18+, a Hong Kong resident and knows Jide</strong> — see the sponsor check below.</div>
+      </li>
+      <li data-n="2" class="go">
+        <div class="when">By Mon 28 Dec 2026</div>
+        <div class="what">Submit online <span class="tag hot">Do this first</span></div>
+        <div class="how">Jide completes <strong><a href="https://www.immd.gov.hk/pdforms/ID1003A.pdf" target="_blank" rel="noopener">ID 1003A</a></strong>; Kimmy completes <strong><a href="https://www.immd.gov.hk/pdforms/ID1003B.pdf" target="_blank" rel="noopener">ID 1003B</a></strong> online. Choose purpose <strong>visit / leisure</strong> (visiting Kimmy), not transit. <a href="https://www.gov.hk/en/nonresidents/visarequire/visasentrypermits/applyvisit_transit.htm" target="_blank" rel="noopener">Apply on GovHK →</a></div>
+      </li>
+      <li data-n="3">
+        <div class="when">~Wed 6 – Thu 7 Jan 2027</div>
+        <div class="what">Acknowledgment email</div>
+        <div class="how">Normally within <strong>7 working days</strong>. Nothing after 10 working days? Call <strong>(852) 2824 6111</strong> or email <a href="mailto:enquiry@immd.gov.hk">enquiry@immd.gov.hk</a>.</div>
+      </li>
+      <li data-n="4">
+        <div class="when">~Mon 1 – Thu 4 Feb 2027</div>
+        <div class="what">ImmD processing</div>
+        <div class="how">Normally <strong>4 weeks</strong> once all required documents are received. ImmD may ask for more documents — reply fast.</div>
+      </li>
+      <li data-n="5">
+        <div class="when">On the result email (~early Feb)</div>
+        <div class="what">Pay the fee</div>
+        <div class="how">If approved, pay <strong>HK$330</strong> via the link in the notification — card, PPS, FPS or e-wallets. No surcharge.</div>
+      </li>
+      <li data-n="6">
+        <div class="when">Immediately after payment</div>
+        <div class="what">Download the e-Visa &amp; check it</div>
+        <div class="how">Check the <strong>validity dates, number of entries and permitted stay</strong> actually granted — and that it covers the whole visit. Visitor conditions: no work, no study, no business.</div>
+      </li>
+      <li data-n="7">
+        <div class="when">Only once the e-Visa is in hand</div>
+        <div class="what">Book flights &amp; fly <span class="tag">Target · Sat 20 Feb 2027</span></div>
+        <div class="how">Never buy a non-refundable ticket before the e-Visa arrives. Verify every transit hub — Nigeria is “Visa Required*” for HK, <strong>even airside transit</strong>. Arrive <strong>Sat 20 Feb 2027</strong>, after the Lunar New Year rush (ImmD closed 6, 8, 9 Feb).</div>
+      </li>
+      <li data-n="8">
+        <div class="when">Sat 20 Feb 2027 →</div>
+        <div class="what">Arrive in Hong Kong &amp; marry <span class="tag">Same trip</span></div>
+        <div class="how">Free days together, and the registry ceremony slots into the same stay — Kimmy gives notice in early January (15 clear days; valid 3 months) so the ceremony can happen during this trip. Get the certificate apostilled before flying home: that is our document of union for the Irish Join Family “D” visa. Detail in the registry wedding plan below.</div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="card" id="documents">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <div>
+        <h2>Documents</h2>
+        <p class="sec-sub">Twelve items to submit with the application — all by Mon 28 Dec 2026.</p>
+      </div>
+    </div>
+    <p class="legend">
+      <span class="pill"><span class="sw"></span>not started</span>
+      <span class="pill"><span class="sw doing"></span>in progress</span>
+      <span class="pill"><span class="sw done"></span>done</span>
+      <span class="hint">click a box to cycle</span>
+    </p>
+    <div class="tools">
+      <button type="button" class="tool primary" id="fsSave">Save progress to file…</button>
+      <button type="button" class="tool" id="fsOpen">Open progress file…</button>
+      <button type="button" class="tool" id="dlBtn">Download backup</button>
+      <button type="button" class="tool" id="upBtn">Import backup</button>
+      <input type="file" id="upInput" accept=".json,application/json" hidden>
+      <span class="tools-status" id="fileStatus">Saved in this browser only</span>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <h3>Jide <span>· applicant</span></h3>
+        <label class="check"><input type="checkbox" data-key="a1"><span class="txt">Passport bio page (particulars, issue, expiry)</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="a2"><span class="txt">Recent photograph</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="a3"><span class="txt">Proof of funds — bank statements / savings</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="a4"><span class="txt">IBM Ireland leave letter + payslips</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="a5"><span class="txt">Flight reservation hold (not a non-refundable ticket)</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="a6"><span class="txt">Day-by-day itinerary</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="a7"><span class="txt">Accommodation — hotel (or staying with Kimmy if allowed)</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="a8"><span class="txt">Invitation letter from Kimmy</span><span class="due">by Mon 28 Dec</span></label>
+      </div>
+      <div class="col">
+        <h3>Kimmy <span>· local sponsor (optional, but helps)</span></h3>
+        <label class="check"><input type="checkbox" data-key="b1"><span class="txt">Form <strong><a href="https://www.immd.gov.hk/pdforms/ID1003B.pdf" target="_blank" rel="noopener">ID 1003B</a></strong> — completed online (PDF)</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="b2"><span class="txt">Copy of Kimmy’s Hong Kong identity card</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="b3"><span class="txt">Work-visa documents: travel document particulars page + landing slip / latest limit of stay + Kimmy’s latest e-Visa</span><span class="due">by Mon 28 Dec</span></label>
+        <label class="check"><input type="checkbox" data-key="b4"><span class="txt">Invitation letter, address &amp; contact details</span><span class="due">by Mon 28 Dec</span></label>
+        <div class="sponsor">
+          <p class="sponsor-title">Sponsor check — Kimmy</p>
+          <ul>
+            <li><strong>18 or older</strong> — yes</li>
+            <li><strong>A bona fide HK resident</strong> — yes: Kimmy holds an HKID and lives in Hong Kong on a valid employment visa as a family carer</li>
+            <li><strong>Acquainted with Jide</strong> — yes: partners</li>
+          </ul>
+          <p class="hint">Kimmy is a <strong>non-permanent resident</strong>, so the work-visa documents apply. Any nationality is fine. A sponsor is optional, but naming her helps processing.</p>
+        </div>
+      </div>
+    </div>
+    <p class="footnote">Documents not in English or Chinese need a certified translation. The application address must match the accommodation evidence.</p>
+  </section>
+
+  <section class="card" id="wedding">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <div>
+        <h2>Registry wedding</h2>
+        <p class="sec-sub">Same trip, runs in parallel with the e-Visa — the document of union for the Irish Join Family “D” visa.</p>
+      </div>
+      <span class="sec-count" id="wcount">0 / 9 done</span>
+    </div>
+    <div class="facts">
+      <div><b>15 clear days</b><span>notice is exhibited</span></div>
+      <div><b>3 months</b><span>notice stays valid</span></div>
+      <div><b>HK$125</b><span>High Court apostille · ~2 days</span></div>
+    </div>
+
+    <div class="wgroup">Before you fly</div>
+    <label class="check"><input type="checkbox" data-key="w1"><span class="txt">Book the notice appointment — <strong>Kimmy can give notice alone</strong> in HK with Jide’s passport bio-page copy (early Jan covers a late-Feb wedding)</span><span class="due">now</span></label>
+    <label class="check"><input type="checkbox" data-key="w2"><span class="txt"><strong>Decree absolute</strong> (final divorce order) + certified English translation if it isn't in English</span><span class="due">before notice</span></label>
+    <label class="check"><input type="checkbox" data-key="w3"><span class="txt">Kimmy’s HKID + valid passport, and a clear copy of Jide’s passport bio page</span><span class="due">before notice</span></label>
+    <label class="check"><input type="checkbox" data-key="w4"><span class="txt">Line up <strong>two witnesses aged 18+</strong> who can attend the ceremony</span><span class="due">before the trip</span></label>
+    <label class="check"><input type="checkbox" data-key="w5"><span class="txt">Pick the ceremony: a Marriage Registry slot, or a civil celebrant — a celebrant can do Kimmy’s day off or an evening</span><span class="due">once e-Visa in hand</span></label>
+
+    <div class="wgroup">On the trip · from Sat 20 Feb</div>
+    <label class="check"><input type="checkbox" data-key="w6"><span class="txt">Ceremony — the marriage certificate is handed to you both the same day (certified copy first if a civil celebrant signed)</span><span class="due">on the trip</span></label>
+    <label class="check"><input type="checkbox" data-key="w7"><span class="txt">High Court apostille — HK$125, about 2 working days; do it before flying home if you can</span><span class="due">on the trip</span></label>
+
+    <div class="wgroup">After the wedding</div>
+    <label class="check"><input type="checkbox" data-key="w8"><span class="txt">Report of Marriage at the Philippine Consulate in HK — keeps Kimmy’s PSA record straight</span><span class="due">after</span></label>
+    <label class="check"><input type="checkbox" data-key="w9"><span class="txt">Add the apostilled certificate to the <strong>Join Family “D” visa</strong> file</span><span class="due">after</span></label>
+
+    <p class="wnote"><strong>Which comes first?</strong> The e-Visa is the only application to Immigration — submit it by 28 Dec. The notice of intended marriage is not an immigration application: Kimmy gives it at the Marriage Registry in early January (15 clear days; valid 3 months) while the e-Visa is processing. A visitor may marry — there is no separate marriage visa, and marrying gives <strong>no Hong Kong status</strong> to either of us: Jide stays a visitor, Kimmy stays on her work visa until the Irish visa. The visit application stays <strong>visit / leisure</strong>. Keep every date, name and document consistent.</p>
+  </section>
+
+  <section class="card" id="notes">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <div>
+        <h2>Good to know</h2>
+        <p class="sec-sub">Small things that decide whether this goes smoothly.</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><strong>Jide needs the visa even to transit.</strong> Irish residency doesn't change it — rules follow the Nigerian passport. Nigeria is “Visa Required*” for HK, airside included.</li>
+      <li><strong>No TE letter.</strong> That's China-only. Hong Kong just needs the optional sponsor form ID 1003B.</li>
+      <li><strong>One goal, one application.</strong> The e-Visa is the only Immigration application for this trip. The marriage notice is a separate registry step Kimmy can give in early January, in parallel — don’t wait for one to start the other.</li>
+      <li><strong>Dates are tight.</strong> The 4-week clock starts only once every document is in — submit by Mon 28 Dec and declare arrival Sat 20 Feb.</li>
+      <li><strong>Lunar New Year:</strong> ImmD is closed Sat 6, Mon 8 and Tue 9 Feb 2027. Avoid travelling 6–9 Feb.</li>
+      <li><strong>No non-refundable tickets</strong> until the e-Visa is in hand. Check every transit hub (UK / Schengen rules apply).</li>
+      <li><strong>Kimmy lives with her employer</strong> as a live-in carer — plan a hotel unless staying with her is agreed; the address on the form must match the evidence.</li>
+      <li><strong>Say “girlfriend”.</strong> It's visit / leisure, not a “family visit”. Photos, chats and this trip's evidence help show it's genuine.</li>
+      <li><strong>Marital status: Divorced</strong> — not Single. Give the date the divorce became final (decree absolute); the registry will ask for it too.</li>
+      <li><strong>Still to confirm:</strong> trip length, hotel, flight routing and who can witness the wedding.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="links">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <div>
+        <h2>Links &amp; forms</h2>
+        <p class="sec-sub">Official sources for every step.</p>
+      </div>
+    </div>
+    <div class="links">
+      <a class="primary" href="https://www.gov.hk/en/nonresidents/visarequire/visasentrypermits/applyvisit_transit.htm" target="_blank" rel="noopener">Apply online — GovHK</a>
+      <a href="https://www.immd.gov.hk/pdforms/ID1003A.pdf" target="_blank" rel="noopener">Form ID 1003A (PDF)</a>
+      <a href="https://www.immd.gov.hk/pdforms/ID1003B.pdf" target="_blank" rel="noopener">Form ID 1003B (PDF)</a>
+      <a href="https://www.immd.gov.hk/eng/services/visas/visit_transit.html" target="_blank" rel="noopener">ImmD visit / transit page</a>
+      <a href="https://www.immd.gov.hk/eng/services/visas/visit-transit/visit-visa-entry-permit.html" target="_blank" rel="noopener">Visa requirements</a>
+      <a href="https://www.immd.gov.hk/pdforms/ID(E)1004.pdf" target="_blank" rel="noopener">Guidebook ID(E) 1004 (PDF)</a>
+      <a href="https://www.immd.gov.hk/eng/services/fee-tables/index.html" target="_blank" rel="noopener">Fee tables</a>
+      <a href="https://www.immd.gov.hk/eng/e-visa.html" target="_blank" rel="noopener">e-Visa arrangement</a>
+      <a href="https://www.immd.gov.hk/eng/services/marriage.html" target="_blank" rel="noopener">HK marriage information</a>
+      <a href="https://www.judiciary.hk/en/court_services_facilities/apostille.html" target="_blank" rel="noopener">High Court apostille</a>
+    </div>
+  </section>
+
+  <footer>
+    Our private plan · <a href="/">back to Kimmie</a> · updated 27 Dec 2026
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  var KEY = 'hugplan-kimmie-v1';
+  var allBoxes = document.querySelectorAll('.check input');
+  var docBoxes = document.querySelectorAll('#documents .check input');
+  var wedBoxes = document.querySelectorAll('#wedding .check input');
+  var countEl = document.getElementById('count');
+  var wcountEl = document.getElementById('wcount');
+  var barEl = document.getElementById('bar');
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+
+  function get(k) {
+    var v = state[k];
+    if (v === true) return 2;
+    if (v === 1 || v === 2) return v;
+    return 0;
+  }
+
+  function render(b) {
+    var s = get(b.dataset.key);
+    b.checked = s === 2;
+    b.indeterminate = s === 1;
+    b.closest('.check').dataset.state = s === 2 ? 'done' : s === 1 ? 'doing' : 'todo';
+  }
+
+  function saveLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function persist() {
+    saveLocal();
+    if (fileHandle) writeFile();
+  }
+
+  function tally(list) {
+    var done = 0, doing = 0;
+    list.forEach(function (b) {
+      var s = get(b.dataset.key);
+      if (s === 2) done++; else if (s === 1) doing++;
+    });
+    return { done: done, doing: doing, total: list.length };
+  }
+
+  function label(t) {
+    return t.done + ' / ' + t.total + ' done' + (t.doing ? ' · ' + t.doing + ' in progress' : '');
+  }
+
+  function update() {
+    var d = tally(docBoxes);
+    countEl.textContent = label(d);
+    if (barEl) barEl.style.width = Math.round(d.done / d.total * 100) + '%';
+    if (wcountEl) wcountEl.textContent = label(tally(wedBoxes));
+  }
+
+  allBoxes.forEach(function (b) {
+    render(b);
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      state[b.dataset.key] = (get(b.dataset.key) + 1) % 3;
+      persist();
+      // defer: the browser resets the input's own state right after a cancelled click
+      setTimeout(function () { render(b); update(); }, 0);
+    });
+  });
+
+  document.querySelectorAll('.check a').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.stopPropagation(); });
+  });
+
+  update();
+
+  /* Progress storage: browser + optional JSON file (can live in a synced folder) */
+  var fsSave = document.getElementById('fsSave');
+  var fsOpen = document.getElementById('fsOpen');
+  var dlBtn = document.getElementById('dlBtn');
+  var upBtn = document.getElementById('upBtn');
+  var upInput = document.getElementById('upInput');
+  var statusEl = document.getElementById('fileStatus');
+  var TYPES = [{ description: 'Visa progress (JSON)', accept: { 'application/json': ['.json'] } }];
+  var hasFS = typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+  var fileHandle = null;
+
+  fsSave.hidden = !hasFS;
+  fsOpen.hidden = !hasFS;
+  dlBtn.hidden = hasFS;
+  upBtn.hidden = hasFS;
+
+  function setStatus(text) { statusEl.textContent = text; }
+
+  function payload() {
+    var items = {};
+    allBoxes.forEach(function (b) { items[b.dataset.key] = get(b.dataset.key); });
+    return { app: 'hugplan', version: 3, savedAt: new Date().toISOString(), items: items };
+  }
+
+  function normalize(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    var src = obj.items && typeof obj.items === 'object' ? obj.items : obj;
+    var out = {}, any = false;
+    allBoxes.forEach(function (b) {
+      var v = src[b.dataset.key];
+      if (v === true) { out[b.dataset.key] = 2; any = true; }
+      else if (v === 1 || v === 2) { out[b.dataset.key] = v; any = true; }
+    });
+    return any ? out : null;
+  }
+
+  function adopt(obj) {
+    var norm = normalize(obj);
+    if (!norm) return false;
+    state = norm;
+    allBoxes.forEach(render);
+    saveLocal();
+    update();
+    return true;
+  }
+
+  function writeFile() {
+    if (!fileHandle) return Promise.resolve();
+    var h = fileHandle;
+    return h.createWritable().then(function (w) {
+      return w.write(JSON.stringify(payload(), null, 2)).then(function () { return w.close(); });
+    }).then(function () {
+      var t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setStatus('Autosaving to ' + h.name + ' · ' + t);
+    }).catch(function () {
+      setStatus('Could not write ' + h.name + ' — link it again');
+      if (fileHandle === h) fileHandle = null;
+    });
+  }
+
+  fsSave.addEventListener('click', function () {
+    window.showSaveFilePicker({ suggestedName: 'hugplan-progress.json', types: TYPES }).then(function (h) {
+      fileHandle = h;
+      return writeFile();
+    }).catch(function (err) {
+      if (!err || err.name !== 'AbortError') setStatus('Could not save the file');
+    });
+  });
+
+  fsOpen.addEventListener('click', function () {
+    window.showOpenFilePicker({ types: TYPES, multiple: false }).then(function (handles) {
+      var h = handles[0];
+      return h.getFile().then(function (f) { return f.text(); }).then(function (text) {
+        var obj = null;
+        try { obj = JSON.parse(text); } catch (e) {}
+        if (!adopt(obj)) { setStatus('That file is not a Hug Plan progress backup'); return; }
+        var ask = typeof h.requestPermission === 'function'
+          ? h.requestPermission({ mode: 'readwrite' }).catch(function () { return 'prompt'; })
+          : Promise.resolve('granted');
+        return ask.then(function (p) {
+          fileHandle = p === 'granted' ? h : null;
+          setStatus(fileHandle ? 'Autosaving to ' + h.name : 'Loaded ' + h.name + ' (read-only)');
+        });
+      });
+    }).catch(function (err) {
+      if (!err || err.name !== 'AbortError') setStatus('Could not open that file');
+    });
+  });
+
+  dlBtn.addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(payload(), null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'hugplan-progress.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setStatus('Backup downloaded — keep it with our plan files');
+  });
+
+  upBtn.addEventListener('click', function () { upInput.click(); });
+
+  upInput.addEventListener('change', function () {
+    var f = upInput.files && upInput.files[0];
+    if (!f) return;
+    // keep the input's files intact until the read finishes, then reset so the same file can be re-picked
+    f.text().then(function (text) {
+      upInput.value = '';
+      var obj = null;
+      try { obj = JSON.parse(text); } catch (e) {}
+      setStatus(adopt(obj) ? 'Progress loaded from ' + f.name : 'That file is not a Hug Plan progress backup');
+    }).catch(function () {
+      upInput.value = '';
+      setStatus('Could not read that file');
+    });
+  });
+})();
+</script>
+</body>
+</html>

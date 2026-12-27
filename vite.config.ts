@@ -59,7 +59,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // iPhone launch images are large and fetched by iOS itself; keep them out of the SW precache.
-        globIgnores: ['splash/**'],
+        globIgnores: ['splash/**', 'plan.html'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,

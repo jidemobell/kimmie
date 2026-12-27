@@ -716,3 +716,40 @@ test('hug list: attach a plan link, pin it to Our day, and keep it when ticking 
   // The only console noise is the browser reporting the deliberate 400 for the unsafe link.
   expect(errors.filter((error) => !error.includes('status of 400'))).toEqual([]);
 });
+
+test('plan doc: private Hug Plan opens for a member and not for strangers', async ({
+  page,
+  request,
+}) => {
+  const errors = collectErrors(page);
+  await openPreview(page);
+  await openSection(page, /The Hug List/i);
+
+  await page.getByRole('button', { name: 'Add a plan' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Plan name').fill('Our Hug Plan document');
+  await dialog.getByRole('button', { name: 'Use our Kimmie plan doc' }).click();
+  await expect(dialog.getByLabel('Plan link (optional)')).toHaveValue('/api/plan');
+  await dialog.getByRole('button', { name: 'Add to the list' }).click();
+
+  const item = page.locator('.plan-row').filter({ hasText: 'Our Hug Plan document' });
+  const link = item.getByRole('link', { name: 'Open our plan' });
+  const href = await link.getAttribute('href');
+  expect(href).toMatch(/^\/api\/plan\?token=[a-f0-9]+$/);
+
+  // Without a member token neither the API route nor the built file is served.
+  const unauthorized = await request.get('/api/plan', { failOnStatusCode: false });
+  expect(unauthorized.status()).toBe(401);
+  const staticFile = await request.get('/plan.html', { failOnStatusCode: false });
+  expect(staticFile.status()).toBe(401);
+
+  // A signed-in member opens the plan in a new tab; the page's script still runs under CSP.
+  const [planPage] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+  await expect(planPage).toHaveTitle('Hug Plan · Our Hong Kong 2027');
+  await expect(planPage.getByRole('heading', { name: /Our Hong Kong/i })).toBeVisible();
+  await expect(planPage.getByText('One trip · one application.')).toBeVisible();
+  await planPage.locator('#documents .check input').first().click();
+  await expect(planPage.locator('#count')).toHaveText('0 / 12 done · 1 in progress');
+
+  expect(errors).toEqual([]);
+});
