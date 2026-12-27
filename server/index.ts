@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
+import { sendNotification, setVapidDetails } from 'web-push';
 import {
   EVIDENCE_TYPE_OPTIONS,
   SUGGESTED_TASKS,
@@ -28,6 +29,18 @@ const DB_PATH = path.join(DATA_DIR, 'db.json');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const PORT = Number(process.env.PORT) || 8787;
 const HOST = process.env.HOST || '127.0.0.1';
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:hello@atensai.com';
+let pushEnabled = false;
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+  try {
+    setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+    pushEnabled = true;
+  } catch (error) {
+    console.error('Invalid VAPID configuration — push notifications are disabled.', error);
+  }
+}
 const MAX_REAL_SPACES = Math.max(1, Number(process.env.MAX_SPACES) || 25);
 const MAX_DEMO_SPACES = 20;
 const DEMO_TTL_MS = 6 * 60 * 60 * 1000;
@@ -46,6 +59,14 @@ interface StoredEvidence {
   imageMime?: string;
 }
 
+interface StoredPushSubscription {
+  member: MemberId;
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface StoredSpace {
   id: string;
   inviteCode: string;
@@ -56,6 +77,7 @@ interface StoredSpace {
   nextVisit: NextVisit | null;
   milestones: Milestone[];
   evidence: StoredEvidence[];
+  pushSubscriptions?: StoredPushSubscription[];
 }
 
 interface Db {
@@ -89,6 +111,7 @@ function normalizeSpace(raw: StoredSpace): StoredSpace {
     };
   });
   space.evidence = Array.isArray(space.evidence) ? space.evidence : [];
+  space.pushSubscriptions = Array.isArray(space.pushSubscriptions) ? space.pushSubscriptions : [];
   return space;
 }
 
@@ -113,6 +136,60 @@ function saveDb(): void {
   const tempPath = `${DB_PATH}.tmp`;
   fs.writeFileSync(tempPath, JSON.stringify(db, null, 2));
   fs.renameSync(tempPath, DB_PATH);
+}
+
+interface PushPayload {
+  title: string;
+  body?: string;
+  url?: string;
+  tag?: string;
+}
+
+/** Send a Web Push payload to every subscribed device belonging to the given members. */
+async function sendPushToMembers(
+  space: StoredSpace,
+  members: MemberId[],
+  payload: PushPayload,
+): Promise<void> {
+  if (!pushEnabled) {
+    return;
+  }
+  const targets = (space.pushSubscriptions ?? []).filter((sub) => members.includes(sub.member));
+  if (targets.length === 0) {
+    return;
+  }
+  let removed = false;
+  await Promise.all(
+    targets.map(async (sub) => {
+      try {
+        await sendNotification(
+          { endpoint: sub.endpoint, keys: sub.keys },
+          JSON.stringify(payload),
+          { TTL: 24 * 60 * 60, urgency: 'normal' },
+        );
+      } catch (error) {
+        const statusCode = (error as { statusCode?: number }).statusCode;
+        if (statusCode === 404 || statusCode === 410) {
+          // The browser dropped this subscription — forget it so we stop trying.
+          space.pushSubscriptions = (space.pushSubscriptions ?? []).filter(
+            (candidate) => !(candidate.endpoint === sub.endpoint && candidate.member === sub.member),
+          );
+          removed = true;
+        } else {
+          console.warn(`Push notification failed (${statusCode ?? 'network'}) for ${sub.member}.`);
+        }
+      }
+    }),
+  );
+  if (removed) {
+    saveDb();
+  }
+}
+
+/** Tell the other person about something that just happened in the space (never echoes to the actor). */
+function notifyPartner(space: StoredSpace, actor: MemberId, payload: PushPayload): void {
+  const recipients = MEMBER_IDS.filter((member) => member !== actor);
+  void sendPushToMembers(space, recipients, payload).catch(() => {});
 }
 
 function randomToken(): string {
@@ -288,6 +365,7 @@ function createSpace(member: MemberId, options: { demo?: boolean } = {}): { spac
     nextVisit: null,
     milestones: [],
     evidence: [],
+    pushSubscriptions: [],
   };
   db.spaces.push(space);
   return { space, token };
@@ -527,6 +605,10 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/api/push/config', (_req, res) => {
+  res.json({ enabled: pushEnabled, publicKey: pushEnabled ? VAPID_PUBLIC_KEY : null });
+});
+
 app.post('/api/spaces', (req, res) => {
   const member = (req.body as { member?: unknown } | undefined)?.member;
   if (!isMemberId(member)) {
@@ -668,6 +750,9 @@ app.patch('/api/space', requireAuth, (req, res) => {
     }
   }
 
+  const previousNextVisit = auth.space.nextVisit
+    ? `${auth.space.nextVisit.date}|${auth.space.nextVisit.label}`
+    : '';
   if (body && 'nextVisit' in body) {
     if (body.nextVisit === null) {
       auth.space.nextVisit = null;
@@ -686,8 +771,80 @@ app.patch('/api/space', requireAuth, (req, res) => {
     }
   }
 
+  const nextVisitNow = auth.space.nextVisit
+    ? `${auth.space.nextVisit.date}|${auth.space.nextVisit.label}`
+    : '';
   saveDb();
+  if (nextVisitNow && nextVisitNow !== previousNextVisit && auth.space.nextVisit) {
+    notifyPartner(auth.space, auth.member, {
+      title: `${auth.space.members[auth.member].name} set Days to Hug`,
+      body: `${auth.space.nextVisit.date} · ${auth.space.nextVisit.label}`,
+      url: '/#home',
+      tag: 'days-to-hug',
+    });
+  }
   res.json(serializeSpace(auth.space, auth.member));
+});
+
+app.post('/api/space/push/subscribe', requireAuth, (req, res) => {
+  const auth = getAuth(res);
+  if (!pushEnabled) {
+    throw new HttpError(503, 'Push notifications are not configured on this server yet.');
+  }
+  const body = req.body as
+    | { subscription?: { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } }
+    | undefined;
+  const endpoint = typeof body?.subscription?.endpoint === 'string' ? body.subscription.endpoint.trim() : '';
+  const p256dh = typeof body?.subscription?.keys?.p256dh === 'string' ? body.subscription.keys.p256dh.trim() : '';
+  const authKey = typeof body?.subscription?.keys?.auth === 'string' ? body.subscription.keys.auth.trim() : '';
+  if (!endpoint || !/^https?:\/\//i.test(endpoint) || endpoint.length > 2048 || !p256dh || !authKey) {
+    throw new HttpError(400, 'That notification subscription could not be read.');
+  }
+  const now = new Date().toISOString();
+  const list = (auth.space.pushSubscriptions ??= []);
+  const existing = list.find((sub) => sub.endpoint === endpoint);
+  if (existing) {
+    existing.member = auth.member;
+    existing.keys = { p256dh, auth: authKey };
+    existing.updatedAt = now;
+  } else {
+    list.push({ member: auth.member, endpoint, keys: { p256dh, auth: authKey }, createdAt: now, updatedAt: now });
+    while (list.length > 12) {
+      list.shift();
+    }
+  }
+  saveDb();
+  res.status(201).json({ ok: true, subscriptions: list.filter((sub) => sub.member === auth.member).length });
+});
+
+app.post('/api/space/push/unsubscribe', requireAuth, (req, res) => {
+  const auth = getAuth(res);
+  const endpoint = typeof (req.body as { endpoint?: unknown } | undefined)?.endpoint === 'string'
+    ? (req.body as { endpoint: string }).endpoint.trim()
+    : '';
+  auth.space.pushSubscriptions = (auth.space.pushSubscriptions ?? []).filter(
+    (sub) => !(sub.endpoint === endpoint && sub.member === auth.member),
+  );
+  saveDb();
+  res.json({ ok: true });
+});
+
+app.post('/api/space/push/test', requireAuth, async (_req, res) => {
+  const auth = getAuth(res);
+  if (!pushEnabled) {
+    throw new HttpError(503, 'Push notifications are not configured on this server yet.');
+  }
+  const count = (auth.space.pushSubscriptions ?? []).filter((sub) => sub.member === auth.member).length;
+  if (count === 0) {
+    throw new HttpError(400, 'Turn on notifications on this device first.');
+  }
+  await sendPushToMembers(auth.space, [auth.member], {
+    title: 'Kimmie',
+    body: 'Test notification — Kimmie can reach this device.',
+    url: '/#home',
+    tag: 'kimmie-test',
+  });
+  res.json({ ok: true });
 });
 
 app.post('/api/space/milestones', requireAuth, (req, res) => {
@@ -724,6 +881,12 @@ app.post('/api/space/milestones', requireAuth, (req, res) => {
     setActivePlan(auth.space, plan.id);
   }
   saveDb();
+  notifyPartner(auth.space, auth.member, {
+    title: `${auth.space.members[auth.member].name} added a plan`,
+    body: title,
+    url: '/#journey',
+    tag: `plan-${plan.id}`,
+  });
   res.status(201).json(serializeSpace(auth.space, auth.member));
 });
 
@@ -751,6 +914,8 @@ app.patch('/api/space/milestones/:id', requireAuth, (req, res) => {
   if (!milestone) {
     throw new HttpError(404, 'That plan could not be found.');
   }
+  const wasDone = milestone.done;
+  let becameDone = false;
   const body = req.body as
     | {
         done?: unknown;
@@ -791,6 +956,7 @@ app.patch('/api/space/milestones/:id', requireAuth, (req, res) => {
         throw new HttpError(400, 'Choose a valid date for this plan.');
       }
       const note = typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '';
+      becameDone = !wasDone;
       milestone.done = true;
       milestone.date = body.date;
       milestone.note = note;
@@ -849,6 +1015,14 @@ app.patch('/api/space/milestones/:id', requireAuth, (req, res) => {
   }
 
   saveDb();
+  if (becameDone) {
+    notifyPartner(auth.space, auth.member, {
+      title: `${auth.space.members[auth.member].name} ticked off a plan`,
+      body: milestone.title,
+      url: '/#journey',
+      tag: `plan-done-${milestone.id}`,
+    });
+  }
   res.json(serializeSpace(auth.space, auth.member));
 });
 
@@ -884,6 +1058,12 @@ app.post('/api/space/evidence', requireAuth, upload.single('image'), (req, res) 
   };
   auth.space.evidence.push(item);
   saveDb();
+  notifyPartner(auth.space, auth.member, {
+    title: `${auth.space.members[auth.member].name} added a memory`,
+    body: title,
+    url: '/#evidence',
+    tag: `evidence-${item.id}`,
+  });
   res.status(201).json(serializeSpace(auth.space, auth.member));
 });
 

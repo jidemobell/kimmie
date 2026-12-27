@@ -13,6 +13,7 @@
 - **Evidence Garden** — visits, flights, photos, receipts, messages, and Hug List plans in one chronological timeline. Add a photo (up to 8 MB), filter by type, export a JSON index, or tap **PDF** to open the branded **Evidence Index** (real Kimmie logo, A4 print styles) → Print / Save as PDF.
 - **Private invite flow** — one phone creates the space; Kimmie shares a 6-character code, link, or QR; the other phone joins. No account or app store required.
 - **Use on another device** — the invite is single-use (one seat per partner). To open the same space in a second browser, **Settings → Copy device link** and open that private link there; it signs in as that member and is stripped from the address bar on load.
+- **Push notifications (Web Push, optional)** — Settings → Notifications → **Enable notifications** on each phone. Partner activity (a new plan, a plan ticked off, a new memory, Days to Hug set) pushes to the other person's subscribed devices; your own actions never notify you. The server sends with VAPID via `web-push` and stores subscriptions per device in `db.json`. iOS requires iOS 16.4+ and the app installed to the Home Screen.
 - **Preview mode** — a sample space with both sides available so you can try every screen on one device. It is clearly labelled sample data and includes sample plans and memories, with Days to Hug left unset.
 - **Phone-first PWA** — installable manifest and icons, an **Apple Home Screen icon** (`apple-touch-icon`) plus **13 branded iPhone launch screens** (`apple-touch-startup-image`) so Kimmie opens full-screen without a white flash, cached app shell, safe-area spacing, 16px mobile inputs, bottom navigation, install guidance (including a Safari/Chrome hint when opened from WhatsApp), and an **offline last-synced snapshot** when the connection drops.
 
@@ -61,6 +62,7 @@ The repository includes a [Dockerfile](./Dockerfile) and serves the built PWA an
 A typical deployment is one Docker web service, one small persistent volume mounted at `DATA_DIR`, and a reverse proxy or platform that terminates HTTPS (Caddy, Nginx, Render, Fly, etc.). Invite links use the browser’s current origin automatically.
 
 - **Required env:** `PORT` (default `8787`), `DATA_DIR` (default `./data`), optional `HOST` (default `127.0.0.1`), `MAX_SPACES` (25), `RATE_LIMIT_MAX` (180 per 5 min).
+- **Push env (optional):** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (a `mailto:` or `https:` URL). Generate once with `npx web-push generate-vapid-keys`. Without these, the push APIs answer disabled and the Settings section explains push is not enabled.
 - **Container networking:** set `HOST=0.0.0.0` when running inside a container or when a reverse proxy on another host needs to reach the app.
 - **HTTPS:** terminate TLS at the host or proxy. A PWA needs HTTPS on real phones for installation and service-worker support.
 - **Persistence:** keep `DATA_DIR` on a persistent volume and back it up regularly — it contains both `db.json` and uploaded evidence photos.
@@ -80,7 +82,7 @@ This is a working local-first **prototype**, not a hardened production service y
 - State is a JSON file + uploads on disk. There is no built-in off-site backup or database-level integrity beyond atomic JSON writes; back up `DATA_DIR` regularly and keep an off-site copy before it holds important memories.
 - Auth is invite-code + bearer-token based. There is no password reset, account recovery, or encryption at rest. API rate limiting (180 requests / 5 min / IP), space limits, and stale-preview pruning are built in. Use HTTPS, share invite links only with your partner, and keep the host private to the two of you.
 - **No offline write queue yet.** The app shell and last synced snapshot work offline; editing settings, plans or evidence needs a connection.
-- **No push notifications yet.** Both phones poll for updates every 20 seconds (and refresh on actions/reloads).
+- **Push notifications** are delivered on a best-effort basis by each browser's push service; the app also still polls every 20 seconds while open. On iPhone, push only works from the Home Screen-installed app (iOS 16.4+).
 - **Evidence Garden is an organizer, not legal advice.** It is a chronological index to attach beside primary documents. Keep passports, bank statements, and other sensitive originals in a separate encrypted vault; do not put them in preview mode.
 - Upload limits: evidence photos are capped at 8 MB per file.
 - User-facing copy is English; dates use the `en-GB` style in the UI.
@@ -95,6 +97,8 @@ src/
   lib/time.ts             timezone, DST-safe overlap and date helpers
   lib/plan.ts             planner duration-counter logic (countdown / Day X of Y)
   lib/install.ts          beforeinstallprompt / standalone / WhatsApp-browser detection
+  lib/push.ts             Web Push permission, VAPID subscription and unsubscribe helpers
+public/push-sw.js         push + notificationclick handlers imported by the generated service worker
   styles.css              warm plum-and-rose theme and responsive layout
 server/
   index.ts                Express 5 API, invite pairing, planner + evidence, static PWA serving

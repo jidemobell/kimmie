@@ -24,5 +24,11 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,
     timeout: 60_000,
+    // Throwaway VAPID keys so the push APIs are enabled during tests (never used in production).
+    env: {
+      VAPID_PUBLIC_KEY: 'BDOMrDYSj3eOr8Fw5UC_GxAcutkvnRnH92Kaq9SfXS13xyXWi9R7aUUxQk_NeM004lpTsVD1UPFmcKQdBYx-BK0',
+      VAPID_PRIVATE_KEY: 'JmXKecDKJKYvpHD-wwRKoNssn99geuiynDa--5xVyXM',
+      VAPID_SUBJECT: 'mailto:test@kimmie.local',
+    },
   },
 });

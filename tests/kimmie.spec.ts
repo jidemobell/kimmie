@@ -226,6 +226,104 @@ test('pairing: an invite code joins two real sessions and shares the planner', a
   await kimmyContext.close();
 });
 
+test('notifications: push config, per-device subscriptions and Settings UI', async ({ browser }) => {
+  const jideContext = await browser.newContext();
+  const kimmyContext = await browser.newContext();
+  const jide = await jideContext.newPage();
+  const kimmy = await kimmyContext.newPage();
+  const errors = collectErrors(jide);
+  collectErrors(kimmy);
+  await jideContext.grantPermissions(['notifications']);
+  // Headless Chromium reports Notification.permission as "denied"; stub "granted" for the UI check.
+  await jide.addInitScript(() => {
+    try {
+      Object.defineProperty(Notification, 'permission', { get: () => 'granted', configurable: true });
+    } catch {
+      // Ignore — the assertion below will tell us if the stub did not apply.
+    }
+  });
+
+  await jide.goto('/');
+  await jide.getByRole('button', { name: 'Start our space' }).click();
+  await jide.getByRole('button', { name: 'Create our space' }).click();
+  await expect(jide.locator('.home-page')).toBeVisible();
+
+  await jide.getByRole('button', { name: 'Share invite' }).click();
+  const inviteDialog = jide.getByRole('dialog');
+  const inviteCode = (await inviteDialog.locator('.invite-code').textContent())?.trim() ?? '';
+  await inviteDialog.getByRole('button', { name: 'Close dialog' }).click();
+
+  await kimmy.goto(`/?invite=${inviteCode}`);
+  await kimmy.getByRole('button', { name: 'Step inside' }).click();
+  await expect(kimmy.locator('.home-page')).toBeVisible();
+
+  const tokenOf = (page: Page) =>
+    page.evaluate(() => (JSON.parse(localStorage.getItem('kimmie-session-v1') ?? '{}') as { token?: string }).token ?? '');
+  const jideToken = await tokenOf(jide);
+  const kimmyToken = await tokenOf(kimmy);
+  expect(jideToken).toMatch(/^[a-f0-9]{24,}$/);
+  expect(kimmyToken).toMatch(/^[a-f0-9]{24,}$/);
+
+  // The server advertises its VAPID public key and serves the push handler script.
+  const config = await jide.request.get('/api/push/config');
+  expect(config.ok()).toBe(true);
+  const pushConfig = (await config.json()) as { enabled: boolean; publicKey: string | null };
+  expect(pushConfig.enabled).toBe(true);
+  expect((pushConfig.publicKey ?? '').length).toBeGreaterThan(20);
+  const pushSw = await jide.request.get('/push-sw.js');
+  expect(pushSw.ok()).toBe(true);
+  expect(await pushSw.text()).toContain('showNotification');
+
+  // Kimmy's phone subscribes; the subscription is stored on her seat only.
+  const fakeSubscription = {
+    endpoint: 'https://example.invalid/kimmie-push-test',
+    keys: { p256dh: 'not-a-real-p256dh-key', auth: 'not-a-real-auth-secret' },
+  };
+  const subscribe = await jide.request.post('/api/space/push/subscribe', {
+    headers: { Authorization: `Bearer ${kimmyToken}` },
+    data: { subscription: fakeSubscription },
+  });
+  expect(subscribe.status()).toBe(201);
+  expect(await subscribe.json()).toEqual({ ok: true, subscriptions: 1 });
+
+  // Partner activity still saves even if a push endpoint is unreachable.
+  await openSection(jide, /The Hug List/i);
+  await jide.getByRole('button', { name: 'Add a plan' }).click();
+  const planDialog = jide.getByRole('dialog');
+  await planDialog.getByLabel('Plan name').fill('Hong Kong — visit + registry wedding');
+  await planDialog.getByRole('button', { name: 'Add to the list' }).click();
+  await expect(jide.getByRole('heading', { name: 'Hong Kong — visit + registry wedding' }).first()).toBeVisible();
+
+  const testPush = await jide.request.post('/api/space/push/test', {
+    headers: { Authorization: `Bearer ${kimmyToken}` },
+    data: {},
+  });
+  expect(testPush.ok()).toBe(true);
+
+  // Turning notifications off removes the subscription; test now explains why it cannot send.
+  const unsubscribe = await jide.request.post('/api/space/push/unsubscribe', {
+    headers: { Authorization: `Bearer ${kimmyToken}` },
+    data: { endpoint: fakeSubscription.endpoint },
+  });
+  expect(unsubscribe.ok()).toBe(true);
+  const testAfter = await jide.request.post('/api/space/push/test', {
+    headers: { Authorization: `Bearer ${kimmyToken}` },
+    data: {},
+  });
+  expect(testAfter.status()).toBe(400);
+  expect(((await testAfter.json()) as { error: string }).error).toContain('Turn on notifications');
+
+  // Settings shows the Notifications section with the enable control on a ready phone.
+  await jide.getByRole('button', { name: 'Open settings' }).first().click();
+  const settings = jide.getByRole('dialog');
+  await expect(settings.getByRole('heading', { name: 'Notifications' })).toBeVisible();
+  await expect(settings.getByRole('button', { name: 'Enable notifications' })).toBeVisible();
+
+  expect(errors).toEqual([]);
+  await jideContext.close();
+  await kimmyContext.close();
+});
+
 test('planner: pin an active plan, show Day X of Y, then tick it off', async ({ page }) => {
   const errors = collectErrors(page);
   await openPreview(page);

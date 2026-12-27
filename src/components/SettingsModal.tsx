@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Check, Clock3, Copy, Download, LogOut, QrCode, Smartphone, Sparkles, Users } from 'lucide-react';
+import { Bell, Check, Clock3, Copy, Download, LogOut, QrCode, Smartphone, Sparkles, Users } from 'lucide-react';
 import type { MemberId, SpaceState } from '../../shared/types';
 import api, { ApiError } from '../lib/api';
 import { minutesToTimeInput, timeInputToMinutes } from '../lib/time';
 import { deviceLinkFor } from '../lib/deviceLink';
+import {
+  disablePush,
+  enablePush,
+  getExistingPushSubscription,
+  pushPermission,
+  type PushPermission,
+} from '../lib/push';
 import { Avatar } from './Brand';
 import { Modal } from './Modal';
+
+type PushUiState = PushPermission | 'off' | 'on' | 'checking';
 
 interface SettingsModalProps {
   open: boolean;
@@ -44,6 +53,8 @@ export function SettingsModal({
   const [hkEnd, setHkEnd] = useState('23:00');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pushUi, setPushUi] = useState<PushUiState>('checking');
+  const [pushBusy, setPushBusy] = useState<'enable' | 'disable' | 'test' | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -58,8 +69,35 @@ export function SettingsModal({
     setHkEnd(minutesToTimeInput(hongKong.awakeEnd));
     setBusy(false);
     setError('');
+    setPushBusy(null);
+
+    let cancelled = false;
+    const permission = pushPermission();
+    if (permission === 'unsupported') {
+      setPushUi('unsupported');
+    } else if (permission === 'denied') {
+      setPushUi('denied');
+    } else {
+      setPushUi('checking');
+      void getExistingPushSubscription()
+        .then((subscription) => {
+          if (cancelled) {
+            return;
+          }
+          setPushUi(subscription && permission === 'granted' ? 'on' : 'off');
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setPushUi('off');
+          }
+        });
+    }
+
     // Only refresh the form when the dialog opens, not on background polls.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      cancelled = true;
+    };
   }, [open]);
 
   const partnerId: MemberId = activeMember === 'dublin' ? 'hongKong' : 'dublin';
@@ -134,6 +172,49 @@ export function SettingsModal({
       onNotify('Device link copied — open it in your other browser. Keep it private.');
     } catch {
       window.prompt('Copy this device link and open it in your other browser:', link);
+    }
+  };
+
+  const handleEnablePush = async () => {
+    setPushBusy('enable');
+    try {
+      const result = await enablePush(activeToken);
+      if (result.ok) {
+        setPushUi('on');
+        onNotify(result.message);
+      } else {
+        onNotify(result.message, 'error');
+        setPushUi(pushPermission() === 'denied' ? 'denied' : 'off');
+      }
+    } catch (caught) {
+      onNotify(caught instanceof ApiError ? caught.message : 'Could not turn on notifications.', 'error');
+    } finally {
+      setPushBusy(null);
+    }
+  };
+
+  const handleDisablePush = async () => {
+    setPushBusy('disable');
+    try {
+      await disablePush(activeToken);
+      setPushUi('off');
+      onNotify('Notifications are off for this device.');
+    } catch (caught) {
+      onNotify(caught instanceof ApiError ? caught.message : 'Could not turn off notifications.', 'error');
+    } finally {
+      setPushBusy(null);
+    }
+  };
+
+  const handleTestPush = async () => {
+    setPushBusy('test');
+    try {
+      await api.sendTestPush(activeToken);
+      onNotify('Test notification sent — check your notification shade.');
+    } catch (caught) {
+      onNotify(caught instanceof ApiError ? caught.message : 'Could not send a test notification.', 'error');
+    } finally {
+      setPushBusy(null);
     }
   };
 
@@ -344,6 +425,70 @@ export function SettingsModal({
               ) : null}
             </>
           )}
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-head">
+            <h3>
+              <Bell size={16} /> Notifications
+            </h3>
+            <p>
+              Push notifications when the other person adds a plan, ticks one off, adds a memory or
+              sets Days to Hug. Each phone turns this on for itself.
+            </p>
+          </div>
+          {pushUi === 'checking' ? <p className="install-help">Checking this device…</p> : null}
+          {pushUi === 'unsupported' ? (
+            <p className="install-help">
+              This browser doesn’t support push notifications. On iPhone, open Kimmie from your Home
+              Screen (iOS 16.4+).
+            </p>
+          ) : null}
+          {pushUi === 'denied' ? (
+            <p className="install-help">
+              Notifications are blocked for Kimmie. Allow them in this phone’s or browser’s settings,
+              then reopen Kimmie.
+            </p>
+          ) : null}
+          {pushUi === 'off' ? (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm install-btn"
+              onClick={() => void handleEnablePush()}
+              disabled={pushBusy !== null}
+            >
+              <Bell size={15} /> {pushBusy === 'enable' ? 'Turning on…' : 'Enable notifications'}
+            </button>
+          ) : null}
+          {pushUi === 'on' ? (
+            <>
+              <div className="install-state is-installed">
+                <Check size={14} /> Notifications are on for this device.
+              </div>
+              <div className="push-actions">
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => void handleTestPush()}
+                  disabled={pushBusy !== null}
+                >
+                  {pushBusy === 'test' ? 'Sending…' : 'Send a test'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => void handleDisablePush()}
+                  disabled={pushBusy !== null}
+                >
+                  {pushBusy === 'disable' ? 'Turning off…' : 'Turn off on this device'}
+                </button>
+              </div>
+            </>
+          ) : null}
+          <p className="fine-print">
+            On iPhone, notifications only work from the Home Screen app. Your own actions never ping
+            you — notifications go to the other person.
+          </p>
         </section>
 
         <section className="settings-section">

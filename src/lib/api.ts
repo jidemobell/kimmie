@@ -140,6 +140,16 @@ export interface SpacePatch {
   nextVisit?: NextVisit | null;
 }
 
+export interface PushConfig {
+  enabled: boolean;
+  publicKey: string | null;
+}
+
+export interface PushSubscriptionPayload {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
 export interface MilestonePayload {
   title?: string;
   description?: string;
@@ -240,6 +250,34 @@ const api = {
 
   evidenceImageUrl(token: string, evidenceId: string): string {
     return `/api/space/evidence/${encodeURIComponent(evidenceId)}/image?token=${encodeURIComponent(token)}`;
+  },
+
+  async getPushConfig(): Promise<PushConfig> {
+    return apiRequest<PushConfig>('/api/push/config', null);
+  },
+
+  async subscribePush(
+    token: string,
+    subscription: PushSubscriptionPayload,
+  ): Promise<{ ok: boolean; subscriptions: number }> {
+    return apiRequest<{ ok: boolean; subscriptions: number }>('/api/space/push/subscribe', token, {
+      method: 'POST',
+      body: JSON.stringify({ subscription }),
+    });
+  },
+
+  async unsubscribePush(token: string, endpoint: string): Promise<{ ok: boolean }> {
+    return apiRequest<{ ok: boolean }>('/api/space/push/unsubscribe', token, {
+      method: 'POST',
+      body: JSON.stringify({ endpoint }),
+    });
+  },
+
+  async sendTestPush(token: string): Promise<{ ok: boolean }> {
+    return apiRequest<{ ok: boolean }>('/api/space/push/test', token, {
+      method: 'POST',
+      body: '{}',
+    });
   },
 };
 

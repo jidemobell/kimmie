@@ -63,6 +63,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        // Adds our Web Push + notification click handlers to the generated service worker.
+        importScripts: ['push-sw.js'],
       },
       devOptions: {
         enabled: false,
