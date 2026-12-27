@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { CalendarDays, Moon, Pencil, Pin, Sparkles, Sun } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { CalendarDays, Camera, Moon, Pencil, Pin, Sparkles, Sun, X } from 'lucide-react';
 import type { MemberId, MemberProfile, SpaceState } from '../../shared/types';
 import api, { ApiError } from '../lib/api';
 import { getPlanTiming } from '../lib/plan';
@@ -48,6 +48,103 @@ function ClockBlock({ profile, now }: { profile: MemberProfile; now: Date }) {
         <span>{formatDateKeyShort(localDateKey(now, profile.timeZone))}</span>
       </div>
       <div className="clock-name">{profile.name}</div>
+    </div>
+  );
+}
+
+function CouplePolaroid({
+  token,
+  state,
+  onState,
+  onNotify,
+}: {
+  token: string;
+  state: SpaceState;
+  onState: (state: SpaceState) => void;
+  onNotify: (message: string, tone?: 'success' | 'error') => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const photo = state.couplePhoto ?? null;
+
+  const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) {
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      onNotify('Choose a photo file — JPG, PNG or WebP works best.', 'error');
+      return;
+    }
+    setBusy(true);
+    try {
+      const next = await api.uploadCouplePhoto(token, file);
+      onState(next);
+      onNotify('Our photo is saved.');
+    } catch (caught) {
+      onNotify(caught instanceof ApiError ? caught.message : 'Could not save our photo.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    setBusy(true);
+    try {
+      const next = await api.removeCouplePhoto(token);
+      onState(next);
+      onNotify('Our photo was removed.');
+    } catch (caught) {
+      onNotify(caught instanceof ApiError ? caught.message : 'Could not remove our photo.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={`polaroid${photo ? '' : ' polaroid--empty'}${busy ? ' is-busy' : ''}`}>
+      <button
+        type="button"
+        className="polaroid-btn"
+        onClick={() => inputRef.current?.click()}
+        disabled={busy}
+        aria-label={photo ? 'Change our photo' : 'Add a photo of us'}
+      >
+        <span className="polaroid-photo">
+          {photo ? (
+            <img src={api.couplePhotoUrl(token, photo.updatedAt)} alt="The two of us" />
+          ) : (
+            <>
+              <Camera size={20} aria-hidden="true" />
+              <span>
+                add our
+                <br />
+                photo
+              </span>
+            </>
+          )}
+        </span>
+        <span className="polaroid-caption">{busy ? 'saving…' : photo ? 'us.' : 'you & me'}</span>
+      </button>
+      {photo && !busy ? (
+        <button
+          type="button"
+          className="polaroid-remove"
+          onClick={() => void handleRemove()}
+          aria-label="Remove our photo"
+          title="Remove our photo"
+        >
+          <X size={12} />
+        </button>
+      ) : null}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(event) => void handleFile(event)}
+      />
     </div>
   );
 }
@@ -160,13 +257,14 @@ export function Home({
 
   return (
     <div className="page home-page">
-      <header className="page-head page-head--simple">
-        <div>
+      <header className="page-head page-head--simple home-head">
+        <div className="home-head-copy">
           <div className="eyebrow">{formatLongDateInZone(now, me.timeZone)}</div>
           <h1>
             {greetingFor(now, me.timeZone)}, {me.name}.
           </h1>
         </div>
+        <CouplePolaroid token={token} state={state} onState={onState} onNotify={onNotify} />
       </header>
 
       {relayIncomplete ? (

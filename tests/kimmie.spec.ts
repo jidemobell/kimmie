@@ -124,6 +124,39 @@ test('preview: three screens, mobile layout and installable Kimmie shell', async
   expect(errors).toEqual([]);
 });
 
+test('couple photo: add a polaroid of the two of us on Our day, then remove it', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openPreview(page);
+
+  const polaroid = page.locator('.polaroid');
+  await expect(polaroid).toBeVisible();
+  await expect(polaroid).toHaveClass(/polaroid--empty/);
+  await expect(polaroid.locator('.polaroid-caption')).toHaveText('you & me');
+
+  await polaroid.locator('input[type="file"]').setInputFiles({
+    name: 'us.png',
+    mimeType: 'image/png',
+    buffer: TINY_PNG,
+  });
+  await expect(polaroid).not.toHaveClass(/polaroid--empty/);
+  await expect(polaroid.locator('.polaroid-caption')).toHaveText('us.');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const image = document.querySelector('.polaroid-photo img') as HTMLImageElement | null;
+        return Boolean(image && image.complete && image.naturalWidth > 0);
+      }),
+    )
+    .toBe(true);
+
+  await page.getByRole('button', { name: 'Remove our photo' }).click();
+  await expect(polaroid).toHaveClass(/polaroid--empty/);
+  await expect(polaroid.locator('.polaroid-caption')).toHaveText('you & me');
+  await expect(polaroid.locator('.polaroid-photo img')).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});
+
 test('pairing: an invite code joins two real sessions and shares the planner', async ({ browser }) => {
   const jideContext = await browser.newContext();
   const kimmyContext = await browser.newContext();

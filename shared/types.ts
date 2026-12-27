@@ -140,6 +140,8 @@ export interface SpaceState {
   viewer: MemberId;
   members: Record<MemberId, MemberProfile>;
   nextVisit: NextVisit | null;
+  /** One shared photo of the two of them (served from /api/space/photo with the member token). */
+  couplePhoto: { updatedAt: string } | null;
   milestones: Milestone[];
   evidence: EvidenceItem[];
 }

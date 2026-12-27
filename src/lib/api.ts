@@ -252,6 +252,23 @@ const api = {
     return `/api/space/evidence/${encodeURIComponent(evidenceId)}/image?token=${encodeURIComponent(token)}`;
   },
 
+  async uploadCouplePhoto(token: string, image: File): Promise<SpaceState> {
+    const form = new FormData();
+    form.append('image', image, image.name);
+    return apiRequest<SpaceState>('/api/space/photo', token, {
+      method: 'POST',
+      body: form,
+    });
+  },
+
+  async removeCouplePhoto(token: string): Promise<SpaceState> {
+    return apiRequest<SpaceState>('/api/space/photo', token, { method: 'DELETE' });
+  },
+
+  couplePhotoUrl(token: string, updatedAt: string): string {
+    return `/api/space/photo?token=${encodeURIComponent(token)}&v=${encodeURIComponent(updatedAt)}`;
+  },
+
   async getPushConfig(): Promise<PushConfig> {
     return apiRequest<PushConfig>('/api/push/config', null);
   },

@@ -78,6 +78,9 @@ interface StoredSpace {
   milestones: Milestone[];
   evidence: StoredEvidence[];
   pushSubscriptions?: StoredPushSubscription[];
+  couplePhotoFile?: string;
+  couplePhotoMime?: string;
+  couplePhotoUpdatedAt?: string;
 }
 
 interface Db {
@@ -346,6 +349,9 @@ function serializeSpace(space: StoredSpace, viewer: MemberId): SpaceState {
     viewer,
     members: space.members,
     nextVisit: space.nextVisit,
+    couplePhoto: space.couplePhotoFile
+      ? { updatedAt: space.couplePhotoUpdatedAt ?? space.createdAt }
+      : null,
     milestones: space.milestones,
     evidence: [...space.evidence]
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
@@ -518,6 +524,7 @@ function pruneDemoSpaces(): void {
   }
   for (const space of removed) {
     space.evidence.forEach((item) => deleteUpload(item.imageFile));
+    deleteUpload(space.couplePhotoFile);
   }
   db.spaces = db.spaces.filter((space) => !removed.has(space));
   saveDb();
@@ -1086,6 +1093,40 @@ app.get('/api/space/evidence/:id/image', requireAuth, (req, res) => {
   const auth = getAuth(res);
   const item = auth.space.evidence.find((candidate) => candidate.id === req.params.id);
   sendUpload(res, item?.imageFile, item?.imageMime);
+});
+
+app.post('/api/space/photo', requireAuth, upload.single('image'), (req, res) => {
+  const auth = getAuth(res);
+  if (!req.file) {
+    throw new HttpError(400, 'Choose a photo of the two of you first.');
+  }
+  const saved = saveUpload(req.file, 'image');
+  if (auth.space.couplePhotoFile && auth.space.couplePhotoFile !== saved.filename) {
+    deleteUpload(auth.space.couplePhotoFile);
+  }
+  auth.space.couplePhotoFile = saved.filename;
+  auth.space.couplePhotoMime = saved.mime;
+  auth.space.couplePhotoUpdatedAt = new Date().toISOString();
+  saveDb();
+  res.json(serializeSpace(auth.space, auth.member));
+});
+
+app.get('/api/space/photo', requireAuth, (_req, res) => {
+  const auth = getAuth(res);
+  if (!auth.space.couplePhotoFile) {
+    throw new HttpError(404, 'No photo of the two of you has been added yet.');
+  }
+  sendUpload(res, auth.space.couplePhotoFile, auth.space.couplePhotoMime);
+});
+
+app.delete('/api/space/photo', requireAuth, (_req, res) => {
+  const auth = getAuth(res);
+  deleteUpload(auth.space.couplePhotoFile);
+  auth.space.couplePhotoFile = undefined;
+  auth.space.couplePhotoMime = undefined;
+  auth.space.couplePhotoUpdatedAt = undefined;
+  saveDb();
+  res.json(serializeSpace(auth.space, auth.member));
 });
 
 app.use('/api', (_req, res) => {
