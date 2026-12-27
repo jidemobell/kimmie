@@ -239,6 +239,9 @@ export function Home({
   const activePlan = state.milestones.find((milestone) => milestone.active && !milestone.done);
   const hasMilestones = state.milestones.length > 0;
   const planTiming = activePlan ? getPlanTiming(activePlan, todayKey) : null;
+  const showActiveCounter = Boolean(
+    activePlan?.showCounter && (activePlan.startDate || activePlan.targetDate),
+  );
   const relayIncomplete = state.joinedMembers.length < 2 && !state.isDemo;
 
   const visitHeadline =
@@ -346,15 +349,19 @@ export function Home({
               {activePlan.description ? (
                 <p className="active-plan-desc">{activePlan.description}</p>
               ) : null}
-              <div className="active-plan-counter">
-                <span className="active-plan-number">{planTiming.big}</span>{' '}
-                {planTiming.unit ? (
-                  <span className="active-plan-unit">{planTiming.unit}</span>
-                ) : null}{' '}
-                <span className="active-plan-tail">{planTiming.tail}</span>
-              </div>
-              {planTiming.detail ? (
-                <p className="active-plan-detail">{planTiming.detail}</p>
+              {showActiveCounter ? (
+                <>
+                  <div className="active-plan-counter">
+                    <span className="active-plan-number">{planTiming.big}</span>{' '}
+                    {planTiming.unit ? (
+                      <span className="active-plan-unit">{planTiming.unit}</span>
+                    ) : null}{' '}
+                    <span className="active-plan-tail">{planTiming.tail}</span>
+                  </div>
+                  {planTiming.detail ? (
+                    <p className="active-plan-detail">{planTiming.detail}</p>
+                  ) : null}
+                </>
               ) : null}
               {activePlan.link ? (
                 <a
@@ -366,7 +373,7 @@ export function Home({
                   <ExternalLink size={14} /> Open our plan
                 </a>
               ) : null}
-              {planTiming.progressPct !== null ? (
+              {showActiveCounter && planTiming.progressPct !== null ? (
                 <div className="active-plan-progress" aria-hidden="true">
                   <span style={{ width: `${planTiming.progressPct}%` }} />
                 </div>

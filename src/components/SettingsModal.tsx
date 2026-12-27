@@ -54,7 +54,7 @@ export function SettingsModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pushUi, setPushUi] = useState<PushUiState>('checking');
-  const [pushBusy, setPushBusy] = useState<'enable' | 'disable' | 'test' | null>(null);
+  const [pushBusy, setPushBusy] = useState<'enable' | 'disable' | 'test' | 'nudge' | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -213,6 +213,21 @@ export function SettingsModal({
       onNotify('Test notification sent — check your notification shade.');
     } catch (caught) {
       onNotify(caught instanceof ApiError ? caught.message : 'Could not send a test notification.', 'error');
+    } finally {
+      setPushBusy(null);
+    }
+  };
+
+  const handleNudge = async () => {
+    setPushBusy('nudge');
+    try {
+      await api.nudgePartner(activeToken);
+      onNotify(`Nudge sent to ${partnerName}’s phone.`);
+    } catch (caught) {
+      onNotify(
+        caught instanceof ApiError ? caught.message : 'Could not send the nudge.',
+        'error',
+      );
     } finally {
       setPushBusy(null);
     }
@@ -485,9 +500,27 @@ export function SettingsModal({
               </div>
             </>
           ) : null}
+          {joinedBoth ? (
+            <div className="push-nudge">
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => void handleNudge()}
+                disabled={pushBusy !== null}
+              >
+                <Bell size={15} />{' '}
+                {pushBusy === 'nudge' ? 'Nudging…' : `Nudge ${partnerName}’s phone`}
+              </button>
+              <p className="fine-print">
+                Sends a gentle “open Kimmie — there’s something new for us” notification. It only
+                arrives if {partnerName} has turned on notifications in the latest Kimmie.
+              </p>
+            </div>
+          ) : null}
           <p className="fine-print">
             On iPhone, notifications only work from the Home Screen app. Your own actions never ping
-            you — notifications go to the other person.
+            you — notifications go to the other person. Pushes don’t install app updates; Kimmie
+            updates itself once it’s on a build that supports auto-updates.
           </p>
         </section>
 

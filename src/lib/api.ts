@@ -154,6 +154,7 @@ export interface MilestonePayload {
   title?: string;
   description?: string;
   link?: string;
+  showCounter?: boolean;
   startDate?: string | null;
   targetDate?: string | null;
   active?: boolean;
@@ -293,6 +294,13 @@ const api = {
 
   async sendTestPush(token: string): Promise<{ ok: boolean }> {
     return apiRequest<{ ok: boolean }>('/api/space/push/test', token, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+
+  async nudgePartner(token: string): Promise<{ ok: boolean; devices: number }> {
+    return apiRequest<{ ok: boolean; devices: number }>('/api/space/push/nudge', token, {
       method: 'POST',
       body: '{}',
     });

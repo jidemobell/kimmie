@@ -5767,3 +5767,38 @@ h3 {
   margin-top: -6px;
   font-size: 12px;
 }
+
+.plan-days-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--pink-deep);
+  text-decoration: none;
+}
+
+.plan-days-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.plan-days-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teal-deep);
+}
+
+.push-nudge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.push-nudge .fine-print {
+  margin: 0;
+}

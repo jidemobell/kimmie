@@ -109,6 +109,7 @@ function normalizeSpace(raw: StoredSpace): StoredSpace {
     return {
       ...milestone,
       link: typeof milestone.link === 'string' ? milestone.link : '',
+      showCounter: milestone.showCounter !== false,
       startDate: typeof milestone.startDate === 'string' ? milestone.startDate : null,
       targetDate: typeof milestone.targetDate === 'string' ? milestone.targetDate : null,
       active,
@@ -274,6 +275,7 @@ function sampleMilestone(suggestionId: string): Milestone {
     note: '',
     completedAt: null,
     link: '',
+    showCounter: true,
     startDate: null,
     targetDate: null,
     active: false,
@@ -332,6 +334,16 @@ function readTaskLink(value: unknown): string {
     throw new HttpError(400, 'Plan links need to start with https:// or http://.');
   }
   return link;
+}
+
+function readTaskShowCounter(value: unknown, fallback: boolean): boolean {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (typeof value !== 'boolean') {
+    throw new HttpError(400, 'Choose whether this plan shows a countdown.');
+  }
+  return value;
 }
 
 function readOptionalDate(value: unknown, label: string): string | null {
@@ -885,6 +897,29 @@ app.post('/api/space/push/test', requireAuth, async (_req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/space/push/nudge', requireAuth, async (_req, res) => {
+  const auth = getAuth(res);
+  if (!pushEnabled) {
+    throw new HttpError(503, 'Push notifications are not configured on this server yet.');
+  }
+  const partner: MemberId = auth.member === 'dublin' ? 'hongKong' : 'dublin';
+  const partnerName = auth.space.members[partner].name;
+  const devices = (auth.space.pushSubscriptions ?? []).filter((sub) => sub.member === partner).length;
+  if (devices === 0) {
+    throw new HttpError(
+      400,
+      `${partnerName} hasn’t turned on notifications yet. On that phone, reopen the latest Kimmie → Settings → Notifications → Enable notifications.`,
+    );
+  }
+  await sendPushToMembers(auth.space, [partner], {
+    title: `${auth.space.members[auth.member].name} sent a nudge`,
+    body: 'Open Kimmie — there’s something new for us.',
+    url: '/#home',
+    tag: 'kimmie-nudge',
+  });
+  res.json({ ok: true, devices });
+});
+
 app.post('/api/space/milestones', requireAuth, (req, res) => {
   const auth = getAuth(res);
   const body = req.body as
@@ -892,6 +927,7 @@ app.post('/api/space/milestones', requireAuth, (req, res) => {
         title?: unknown;
         description?: unknown;
         link?: unknown;
+        showCounter?: unknown;
         startDate?: unknown;
         targetDate?: unknown;
         active?: unknown;
@@ -900,6 +936,7 @@ app.post('/api/space/milestones', requireAuth, (req, res) => {
   const title = readTaskTitle(body?.title);
   const description = readTaskDescription(body?.description);
   const link = readTaskLink(body?.link);
+  const showCounter = readTaskShowCounter(body?.showCounter, false);
   const startDate = readOptionalDate(body?.startDate, 'start');
   const targetDate = readOptionalDate(body?.targetDate, 'target');
   assertDateOrder(startDate, targetDate);
@@ -913,6 +950,7 @@ app.post('/api/space/milestones', requireAuth, (req, res) => {
     note: '',
     completedAt: null,
     link,
+    showCounter,
     startDate,
     targetDate,
     active: false,
@@ -965,6 +1003,7 @@ app.patch('/api/space/milestones/:id', requireAuth, (req, res) => {
         title?: unknown;
         description?: unknown;
         link?: unknown;
+        showCounter?: unknown;
         startDate?: unknown;
         targetDate?: unknown;
         active?: unknown;
@@ -979,6 +1018,9 @@ app.patch('/api/space/milestones/:id', requireAuth, (req, res) => {
   }
   if (body?.link !== undefined) {
     milestone.link = readTaskLink(body.link);
+  }
+  if (body?.showCounter !== undefined) {
+    milestone.showCounter = readTaskShowCounter(body.showCounter, milestone.showCounter);
   }
 
   const nextStart =

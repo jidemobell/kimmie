@@ -211,6 +211,7 @@ test('pairing: an invite code joins two real sessions and shares the planner', a
   await planDialog.getByLabel('Start date (optional)').fill(localDateKeyOffset(-3));
   await planDialog.getByLabel('Target date (optional)').fill(localDateKeyOffset(7));
   await planDialog.getByLabel(/Pin this plan to Our day/i).check();
+  await planDialog.getByLabel(/Show a countdown on Our day/i).check();
   await planDialog.getByRole('button', { name: 'Add to the list' }).click();
   await expect(jide.getByRole('heading', { name: 'Paperwork ceremony in Hong Kong' }).first()).toBeVisible();
 
@@ -327,6 +328,14 @@ test('notifications: push config, per-device subscriptions and Settings UI', asy
   await planDialog.getByRole('button', { name: 'Add to the list' }).click();
   await expect(jide.getByRole('heading', { name: 'Hong Kong — visit + registry wedding' }).first()).toBeVisible();
 
+  // Jide can nudge Kimmy's subscribed phone (the fake endpoint fails delivery but the action succeeds).
+  const nudge = await jide.request.post('/api/space/push/nudge', {
+    headers: { Authorization: `Bearer ${jideToken}` },
+    data: {},
+  });
+  expect(nudge.ok()).toBe(true);
+  expect(await nudge.json()).toEqual({ ok: true, devices: 1 });
+
   const testPush = await jide.request.post('/api/space/push/test', {
     headers: { Authorization: `Bearer ${kimmyToken}` },
     data: {},
@@ -346,13 +355,26 @@ test('notifications: push config, per-device subscriptions and Settings UI', asy
   expect(testAfter.status()).toBe(400);
   expect(((await testAfter.json()) as { error: string }).error).toContain('Turn on notifications');
 
+  // With no partner subscription left, a nudge explains what Kimmy needs to do.
+  const nudgeAfter = await jide.request.post('/api/space/push/nudge', {
+    headers: { Authorization: `Bearer ${jideToken}` },
+    data: {},
+  });
+  expect(nudgeAfter.status()).toBe(400);
+  expect(((await nudgeAfter.json()) as { error: string }).error).toContain(
+    'Kimmy hasn’t turned on notifications yet',
+  );
+
   // Settings shows the Notifications section with the enable control on a ready phone.
   await jide.getByRole('button', { name: 'Open settings' }).first().click();
   const settings = jide.getByRole('dialog');
   await expect(settings.getByRole('heading', { name: 'Notifications' })).toBeVisible();
   await expect(settings.getByRole('button', { name: 'Enable notifications' })).toBeVisible();
+  await settings.getByRole('button', { name: /Nudge Kimmy/ }).click();
+  await expect(jide.getByText(/Kimmy hasn’t turned on notifications yet/i)).toBeVisible();
 
-  expect(errors).toEqual([]);
+  // The only console noise is the browser reporting the deliberate 400 from the unavailable nudge.
+  expect(errors.filter((error) => !error.includes('status of 400'))).toEqual([]);
   await jideContext.close();
   await kimmyContext.close();
 });
@@ -369,6 +391,7 @@ test('planner: pin an active plan, show Day X of Y, then tick it off', async ({ 
   await dialog.getByLabel('Start date (optional)').fill(localDateKeyOffset(-3));
   await dialog.getByLabel('Target date (optional)').fill(localDateKeyOffset(7));
   await dialog.getByLabel(/Pin this plan to Our day/i).check();
+  await dialog.getByLabel(/Show a countdown on Our day/i).check();
   await dialog.getByRole('button', { name: 'Add to the list' }).click();
 
   const planItem = page.locator('.plan-row').filter({ hasText: 'Hong Kong visa application' });
@@ -750,6 +773,79 @@ test('plan doc: private Hug Plan opens for a member and not for strangers', asyn
   await expect(planPage.getByText('One trip · one application.')).toBeVisible();
   await planPage.locator('#documents .check input').first().click();
   await expect(planPage.locator('#count')).toHaveText('0 / 12 done · 1 in progress');
+
+  expect(errors).toEqual([]);
+});
+
+test('planner: a pinned plan stays simple until you opt into a counter, and can become Days to Hug', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openPreview(page);
+  await openSection(page, /The Hug List/i);
+
+  await page.getByRole('button', { name: 'Add a plan' }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Plan name').fill('Our Hong Kong plan');
+  await dialog.getByLabel('Target date (optional)').fill(localDateKeyOffset(7));
+  await expect(dialog.getByLabel(/Show a countdown on Our day/i)).not.toBeChecked();
+  await dialog.getByLabel(/Pin this plan to Our day/i).check();
+  await dialog.getByRole('button', { name: 'Add to the list' }).click();
+
+  const planItem = page.locator('.plan-row').filter({ hasText: 'Our Hong Kong plan' });
+  await expect(planItem).toContainText('ON OUR DAY');
+  await expect(planItem.getByRole('button', { name: 'Use as Days to Hug' })).toBeVisible();
+
+  // A pinned plan without the opt-in shows as a plain plan — no counter, no progress bar.
+  await openSection(page, /Our day/i);
+  const card = page.locator('.active-plan-card');
+  await expect(card).toContainText('Our Hong Kong plan');
+  await expect(card.locator('.active-plan-number')).toHaveCount(0);
+  await expect(card.locator('.active-plan-progress')).toHaveCount(0);
+
+  // Promote it to Days to Hug using its target date.
+  await openSection(page, /The Hug List/i);
+  await planItem.getByRole('button', { name: 'Use as Days to Hug' }).click();
+  await expect(planItem).toContainText('On Days to Hug');
+  await expect(planItem.getByRole('button', { name: 'Use as Days to Hug' })).toHaveCount(0);
+  await openSection(page, /Our day/i);
+  await expect(page.locator('.hug-label')).toHaveText('Our Hong Kong plan');
+  await expect(page.locator('.hug-date')).toHaveText(localDateKeyOffset(7).replace(/-/g, '.'));
+  await expect(page.locator('.hug-headline')).toContainText('days until our next hug');
+  await expect(card.locator('.active-plan-number')).toHaveCount(0);
+
+  // Opting into the counter later shows Day X of Y on the dashboard.
+  await openSection(page, /The Hug List/i);
+  await planItem.getByRole('button', { name: 'Edit plan' }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel(/Show a countdown on Our day/i).check();
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await openSection(page, /Our day/i);
+  await expect(card.locator('.active-plan-number')).toHaveText('7');
+  await expect(card).toContainText('to go');
+
+  // A second dated plan can replace Days to Hug, but only after confirming.
+  await openSection(page, /The Hug List/i);
+  await page.getByRole('button', { name: 'Add a plan' }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Plan name').fill('Registry wedding');
+  await dialog.getByLabel('Target date (optional)').fill(localDateKeyOffset(10));
+  await dialog.getByRole('button', { name: 'Add to the list' }).click();
+  const weddingItem = page.locator('.plan-row').filter({ hasText: 'Registry wedding' });
+
+  page.once('dialog', (confirm) => confirm.dismiss());
+  await weddingItem.getByRole('button', { name: 'Use as Days to Hug' }).click();
+  await openSection(page, /Our day/i);
+  await expect(page.locator('.hug-label')).toHaveText('Our Hong Kong plan');
+
+  await openSection(page, /The Hug List/i);
+  page.once('dialog', (confirm) => confirm.accept());
+  await weddingItem.getByRole('button', { name: 'Use as Days to Hug' }).click();
+  await expect(weddingItem).toContainText('On Days to Hug');
+  await expect(planItem.locator('.plan-days-badge')).toHaveCount(0);
+  await openSection(page, /Our day/i);
+  await expect(page.locator('.hug-label')).toHaveText('Registry wedding');
+  await expect(page.locator('.hug-date')).toHaveText(localDateKeyOffset(10).replace(/-/g, '.'));
 
   expect(errors).toEqual([]);
 });

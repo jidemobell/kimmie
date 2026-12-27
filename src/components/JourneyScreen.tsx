@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
+  CalendarDays,
   Check,
   CheckCircle2,
   ExternalLink,
@@ -32,6 +33,10 @@ type ModalState =
   | { mode: 'add' }
   | { mode: 'task'; milestone: Milestone; tick: boolean };
 
+function daysToHugLabel(milestone: Milestone): string {
+  return milestone.title.trim().slice(0, 60);
+}
+
 export function JourneyScreen({
   state,
   now,
@@ -49,6 +54,7 @@ export function JourneyScreen({
   const [titleValue, setTitleValue] = useState('');
   const [descriptionValue, setDescriptionValue] = useState('');
   const [linkValue, setLinkValue] = useState('');
+  const [showCounterValue, setShowCounterValue] = useState(false);
   const [startDateValue, setStartDateValue] = useState('');
   const [targetDateValue, setTargetDateValue] = useState('');
   const [activeValue, setActiveValue] = useState(false);
@@ -56,13 +62,17 @@ export function JourneyScreen({
   const [noteValue, setNoteValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState('');
-  const [busy, setBusy] = useState<{ id: string; action: 'reopen' | 'pin' } | null>(null);
+  const [busy, setBusy] = useState<{
+    id: string;
+    action: 'reopen' | 'pin' | 'promote';
+  } | null>(null);
 
   const openAddModal = (suggestion?: { title: string; description: string }) => {
     setModal({ mode: 'add' });
     setTitleValue(suggestion?.title ?? '');
     setDescriptionValue(suggestion?.description ?? '');
     setLinkValue('');
+    setShowCounterValue(false);
     setStartDateValue('');
     setTargetDateValue('');
     setActiveValue(false);
@@ -76,6 +86,7 @@ export function JourneyScreen({
     setTitleValue(milestone.title);
     setDescriptionValue(milestone.description);
     setLinkValue(milestone.link);
+    setShowCounterValue(milestone.showCounter);
     setStartDateValue(milestone.startDate ?? '');
     setTargetDateValue(milestone.targetDate ?? '');
     setActiveValue(false);
@@ -89,6 +100,7 @@ export function JourneyScreen({
     setTitleValue(milestone.title);
     setDescriptionValue(milestone.description);
     setLinkValue(milestone.link);
+    setShowCounterValue(milestone.showCounter);
     setStartDateValue(milestone.startDate ?? '');
     setTargetDateValue(milestone.targetDate ?? '');
     setActiveValue(milestone.active && !milestone.done);
@@ -132,6 +144,7 @@ export function JourneyScreen({
           title,
           description: descriptionValue.trim(),
           link: linkValue.trim(),
+          showCounter: showCounterValue,
           startDate: startDateValue || null,
           targetDate: targetDateValue || null,
           active: activeValue,
@@ -172,6 +185,7 @@ export function JourneyScreen({
             title,
             description: descriptionValue.trim(),
             link: linkValue.trim(),
+            showCounter: showCounterValue,
             startDate: startDateValue || null,
             targetDate: targetDateValue || null,
             active: activeValue,
@@ -194,12 +208,43 @@ export function JourneyScreen({
         active: !milestone.active,
       });
       onState(nextState);
-      onNotify(
-        milestone.active ? 'Unpinned from Our day.' : 'Pinned to Our day — its counter is live.',
-      );
+      onNotify(milestone.active ? 'Unpinned from Our day.' : 'Pinned to Our day.');
     } catch (caught) {
       onNotify(
         caught instanceof ApiError ? caught.message : 'Could not update the active plan.',
+        'error',
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const promoteToDaysToHug = async (milestone: Milestone) => {
+    if (!milestone.targetDate) {
+      return;
+    }
+    const label = daysToHugLabel(milestone);
+    if (state.nextVisit?.date === milestone.targetDate && state.nextVisit.label === label) {
+      return;
+    }
+    if (
+      state.nextVisit &&
+      !window.confirm(
+        `Replace the current Days to Hug date (${state.nextVisit.date} · ${state.nextVisit.label}) with this plan’s target date (${milestone.targetDate})?`,
+      )
+    ) {
+      return;
+    }
+    setBusy({ id: milestone.id, action: 'promote' });
+    try {
+      const nextState = await api.updateSpace(token, {
+        nextVisit: { date: milestone.targetDate, label },
+      });
+      onState(nextState);
+      onNotify('Days to Hug now counts down to this plan.');
+    } catch (caught) {
+      onNotify(
+        caught instanceof ApiError ? caught.message : 'Could not set Days to Hug.',
         'error',
       );
     } finally {
@@ -310,6 +355,11 @@ export function JourneyScreen({
               const itemBusy = busy?.id === milestone.id;
               const timing = getPlanTiming(milestone, todayKey);
               const hasDates = Boolean(milestone.startDate || milestone.targetDate);
+              const onDaysToHug = Boolean(
+                milestone.targetDate &&
+                  state.nextVisit?.date === milestone.targetDate &&
+                  state.nextVisit.label === daysToHugLabel(milestone),
+              );
               return (
                 <article
                   key={milestone.id}
@@ -376,6 +426,25 @@ export function JourneyScreen({
                         >
                           <ExternalLink size={13} /> Open our plan
                         </a>
+                      ) : null}
+                      {!milestone.done && milestone.targetDate ? (
+                        onDaysToHug ? (
+                          <span className="plan-days-badge">
+                            <CalendarDays size={13} /> On Days to Hug
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="text-btn plan-days-btn"
+                            onClick={() => void promoteToDaysToHug(milestone)}
+                            disabled={itemBusy}
+                          >
+                            <CalendarDays size={13} />{' '}
+                            {itemBusy && busy?.action === 'promote'
+                              ? 'Setting…'
+                              : 'Use as Days to Hug'}
+                          </button>
+                        )
                       ) : null}
                       {milestone.done ? (
                         <>
@@ -519,7 +588,8 @@ export function JourneyScreen({
                   </label>
                 </div>
                 <p className="fine-print">
-                  With both dates set, Our day shows <strong>Day X of Y</strong> and a countdown.
+                  A plan with a target date can also become your <strong>Days to Hug</strong> date
+                  from the Hug List.
                 </p>
                 <label className="check-field">
                   <input
@@ -529,7 +599,21 @@ export function JourneyScreen({
                   />
                   <span>
                     <strong>Pin this plan to Our day</strong>
-                    <small>Show its duration counter on the home page.</small>
+                    <small>Show it on the dashboard. The countdown is optional below.</small>
+                  </span>
+                </label>
+                <label className="check-field">
+                  <input
+                    type="checkbox"
+                    checked={showCounterValue}
+                    onChange={(event) => setShowCounterValue(event.target.checked)}
+                  />
+                  <span>
+                    <strong>Show a countdown on Our day</strong>
+                    <small>
+                      Optional. Leave it unticked to keep the plan simple — just the plan, no day
+                      counter. Only applies when this plan is pinned.
+                    </small>
                   </span>
                 </label>
               </>

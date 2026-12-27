@@ -63,6 +63,8 @@ export interface Milestone extends MilestoneDefinition {
   completedAt: string | null;
   /** Optional link to a plan document, map or anything you both need. */
   link: string;
+  /** Whether a pinned plan shows its timing counter on Our day (opt-in for new plans). */
+  showCounter: boolean;
   /** Optional planner start date, YYYY-MM-DD. */
   startDate: string | null;
   /** Optional planner target date, YYYY-MM-DD. */
