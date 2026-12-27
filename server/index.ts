@@ -575,7 +575,10 @@ app.get('/api/invites/:code', (req, res) => {
   }
   const availableMembers = MEMBER_IDS.filter((member) => !space.tokens[member]);
   if (availableMembers.length === 0) {
-    throw new HttpError(409, 'That invite has already been used.');
+    throw new HttpError(
+      409,
+      'That invite has already been used to pair you both. To open this space on another device, copy a device link from Settings on the device that is already signed in.',
+    );
   }
   const info: InviteInfo = {
     availableMembers,
@@ -599,7 +602,10 @@ app.post('/api/spaces/join', (req, res) => {
     throw new HttpError(404, 'No space matches that invite code. Check the code and try again.');
   }
   if (space.tokens[member]) {
-    throw new HttpError(409, 'That seat in the space has already been claimed.');
+    throw new HttpError(
+      409,
+      'That invite has already been used for that seat. Use a device link from Settings to open this space on another device.',
+    );
   }
   const token = randomToken();
   space.tokens[member] = token;

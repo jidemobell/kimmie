@@ -3869,6 +3869,26 @@ h3 {
   line-height: 1.1;
 }
 
+.settings-device-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #fffbfd;
+}
+
+.settings-device-link > div {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
 .join-state {
   display: flex;
   align-items: center;

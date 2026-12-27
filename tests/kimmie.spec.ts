@@ -191,6 +191,36 @@ test('pairing: an invite code joins two real sessions and shares the planner', a
   await expect(kimmy.locator('.active-plan-tail')).toHaveText('to go');
   await expect(kimmy.locator('.active-plan-detail')).toContainText(/Day \d+ of 11/);
 
+  // The invite is single-use: a third browser is told how to open the space on another device.
+  const thirdContext = await browser.newContext();
+  const third = await thirdContext.newPage();
+  await third.goto(`/?invite=${inviteCode}`);
+  await expect(third.getByRole('alert')).toContainText('already been used');
+  await expect(third.getByText(/Copy device link/i)).toBeVisible();
+  await thirdContext.close();
+
+  // A device link copied from Settings opens this same space — no invite needed.
+  await jideContext.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await jide.getByRole('button', { name: 'Open settings' }).first().click();
+  let settings = jide.getByRole('dialog');
+  await expect(settings.getByText('Use on another device')).toBeVisible();
+  await settings.getByRole('button', { name: 'Copy device link' }).click();
+  await expect(jide.getByText(/Device link copied/i)).toBeVisible();
+  const deviceLink = await jide.evaluate(() => navigator.clipboard.readText());
+  expect(deviceLink).toMatch(/#resume=dublin\.[a-f0-9]{24,}$/);
+  await settings.getByRole('button', { name: 'Close dialog' }).click();
+
+  const otherDeviceContext = await browser.newContext();
+  const otherDevice = await otherDeviceContext.newPage();
+  await otherDevice.goto(deviceLink);
+  await expect(otherDevice.locator('.home-page')).toBeVisible();
+  await expect(otherDevice).toHaveURL(/\/$/);
+  await openSection(otherDevice, /The Hug List/i);
+  await expect(
+    otherDevice.getByRole('heading', { name: 'Paperwork ceremony in Hong Kong' }).first(),
+  ).toBeVisible();
+  await otherDeviceContext.close();
+
   expect(errors).toEqual([]);
   await jideContext.close();
   await kimmyContext.close();
@@ -339,13 +369,15 @@ test('journey, evidence exports, next visit and awake hours all work', async ({ 
   expect(exported.app).toBe('Kimmie');
   expect(exported.evidence.some((item) => item.title === 'Trip to see her')).toBe(true);
 
-  // Print pack opens a Kimmie-branded document.
+  // The PDF pack opens a Kimmie-branded document with the app logo.
   const popupPromise = page.waitForEvent('popup');
-  await page.getByRole('button', { name: /Print pack/i }).click();
+  await page.getByRole('button', { name: /Download PDF pack/i }).click();
   const popup = await popupPromise;
   await popup.waitForFunction(() => document.title.includes('Kimmie'));
   await expect(popup.locator('h1')).toContainText('Jide & Kimmy');
   await expect(popup.locator('body')).toContainText('Trip to see her');
+  await expect(popup.locator('.brand')).toContainText('Kimmie');
+  await expect(popup.locator('.brand .mark svg')).toBeVisible();
   await expect(popup.locator('button', { hasText: 'Print / Save as PDF' })).toBeVisible();
   await popup.close();
 

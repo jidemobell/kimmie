@@ -424,6 +424,11 @@ export function Onboarding({ onEnter, installHint }: OnboardingProps) {
                   {error}
                 </p>
               ) : null}
+              <p className="fine-print">
+                <Lock size={13} /> Already using this space on another device? Open Settings on
+                that device and choose <strong>Copy device link</strong>, then open that link in
+                this browser.
+              </p>
             </>
           ) : null}
 

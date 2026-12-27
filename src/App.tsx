@@ -22,6 +22,7 @@ import api, {
   tokenFor,
 } from './lib/api';
 import { useInstallPrompt } from './lib/install';
+import { clearResumeFromLocation, parseResumeLink, readResumeFromLocation } from './lib/deviceLink';
 import { Avatar, BrandMark } from './components/Brand';
 import { EvidenceScreen } from './components/EvidenceScreen';
 import { Home } from './components/Home';
@@ -111,6 +112,50 @@ export default function App() {
   ) : null;
 
   useEffect(() => {
+    const announce = (message: string, tone: 'success' | 'error' = 'success') => {
+      if (toastTimer.current !== null) {
+        window.clearTimeout(toastTimer.current);
+      }
+      setToast({ id: Date.now(), message, tone });
+      toastTimer.current = window.setTimeout(() => setToast(null), tone === 'error' ? 5200 : 3800);
+    };
+
+    // A private device link (#resume=<member>.<token>) opens this space on another browser.
+    const resumeRaw = readResumeFromLocation();
+    if (resumeRaw) {
+      clearResumeFromLocation();
+      const resume = parseResumeLink(resumeRaw);
+      if (resume) {
+        setLoading(true);
+        api
+          .getState(resume.token)
+          .then((nextState) => {
+            const nextSession: Session = { member: resume.member, token: resume.token, isDemo: false };
+            saveSession(nextSession);
+            saveCachedState(nextState);
+            lastMutationAt.current = Date.now();
+            setSession(nextSession);
+            setActiveMember(resume.member);
+            setState(nextState);
+            setIsOffline(false);
+            setLoading(false);
+            setSessionReady(true);
+            announce(`This device is now linked to your space as ${nextState.members[resume.member].name}.`);
+          })
+          .catch((caught: unknown) => {
+            setLoading(false);
+            setSessionReady(true);
+            announce(
+              caught instanceof ApiError && caught.status === 401
+                ? 'That device link is out of date. Copy a fresh link from Settings on your other device.'
+                : 'Could not link this device. Check your connection and try again.',
+              'error',
+            );
+          });
+        return;
+      }
+    }
+
     const stored = loadSession();
     if (stored) {
       setSession(stored);

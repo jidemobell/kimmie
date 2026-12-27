@@ -64,6 +64,35 @@ const FILTER_ORDER: EvidenceType[] = [
   'other',
 ];
 
+
+const KIMMIE_PRINT_LOGO = `
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kimmie">
+  <defs>
+    <radialGradient id="kpdf-bg" cx="80%" cy="12%" r="95%">
+      <stop offset="0%" stop-color="#6D1342"/>
+      <stop offset="55%" stop-color="#4A0727"/>
+      <stop offset="100%" stop-color="#35051D"/>
+    </radialGradient>
+    <linearGradient id="kpdf-peach" x1="70" y1="132" x2="286" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2B49E"/>
+      <stop offset="100%" stop-color="#D4856A"/>
+    </linearGradient>
+    <linearGradient id="kpdf-pink" x1="226" y1="132" x2="442" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8A4BF"/>
+      <stop offset="100%" stop-color="#F06292"/>
+    </linearGradient>
+    <linearGradient id="kpdf-heart" x1="256" y1="200" x2="256" y2="312" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFE4E6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#kpdf-bg)"/>
+  <circle cx="188" cy="256" r="98" fill="none" stroke="url(#kpdf-peach)" stroke-width="40"/>
+  <circle cx="324" cy="256" r="98" fill="none" stroke="url(#kpdf-pink)" stroke-width="40"/>
+  <path d="M280.1 289.5A98 98 0 0 1 213.4 350.7" fill="none" stroke="#D4856A" stroke-width="40" stroke-linecap="round"/>
+  <path d="M256 308C242 294 206 269 206 239C206 220 221 205 239 205C246 205 253 208 256 214C259 208 266 205 273 205C291 205 306 220 306 239C306 269 270 294 256 308Z" fill="url(#kpdf-heart)"/>
+</svg>`;
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -291,21 +320,24 @@ export function EvidenceScreen({
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Kimmie — Evidence Index</title>
+<title>Kimmie — Evidence Index — ${escapeHtml(state.members.dublin.name)} &amp; ${escapeHtml(state.members.hongKong.name)}</title>
 <style>
   :root { --ink: #3a142b; --muted: #7f5a71; --line: #f0d4e3; --paper: #fffafd; --gold: #b53b70; --coral: #d4856a; --teal: #f06292; }
   * { box-sizing: border-box; }
+  @page { size: A4; margin: 14mm 12mm; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { margin: 0; background: #fff1f7; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.5; }
   .sheet { max-width: 920px; margin: 32px auto; background: var(--paper); padding: 48px 54px; box-shadow: 0 16px 50px rgba(74,7,39,.12); }
-  .print-actions { max-width: 920px; margin: 20px auto 0; display: flex; justify-content: flex-end; gap: 10px; }
+  .print-actions { max-width: 920px; margin: 20px auto 0; display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .print-tip { margin-right: auto; color: var(--muted); font-size: 12px; }
   .print-actions button { font: inherit; border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
   .print-actions button.secondary { background: transparent; color: var(--ink); }
-  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
-  .mark { width: 38px; height: 38px; border-radius: 10px; background: #4a0727; position: relative; overflow: hidden; flex: none; }
-  .mark:before, .mark:after { content: ""; position: absolute; width: 17px; height: 17px; border-radius: 50%; top: 11px; border: 3px solid; }
-  .mark:before { left: 7px; border-color: var(--coral); }
-  .mark:after { right: 7px; border-color: var(--teal); }
-  .brand strong { font-family: Georgia, "Times New Roman", serif; font-size: 20px; letter-spacing: -.01em; }
+  .brand { display: flex; align-items: center; gap: 13px; margin-bottom: 26px; }
+  .mark { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; flex: none; display: block; background: #4a0727; }
+  .mark svg { display: block; width: 100%; height: 100%; }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand strong { font-family: Georgia, "Times New Roman", serif; font-size: 23px; letter-spacing: -.01em; }
+  .brand small { color: var(--muted); font-size: 9.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin-top: 3px; }
   .eyebrow { color: var(--muted); text-transform: uppercase; letter-spacing: .18em; font-size: 10px; font-weight: 700; }
   h1 { font-family: Georgia, "Times New Roman", serif; font-size: 34px; line-height: 1.12; margin: 8px 0 10px; font-weight: 600; letter-spacing: -.02em; }
   h2 { font-family: Georgia, "Times New Roman", serif; font-size: 20px; margin: 32px 0 10px; }
@@ -327,17 +359,18 @@ export function EvidenceScreen({
   @media print {
     body { background: #fff; }
     .print-actions { display: none; }
-    .sheet { box-shadow: none; margin: 0; max-width: none; padding: 20mm 16mm; background: #fff; }
+    .sheet { box-shadow: none; margin: 0; max-width: none; padding: 0; background: #fff; }
   }
 </style>
 </head>
 <body>
   <div class="print-actions">
+    <span class="print-tip">Tip: choose “Save as PDF” as the destination to keep a PDF copy.</span>
     <button class="secondary" onclick="window.close()">Close</button>
     <button onclick="window.print()">Print / Save as PDF</button>
   </div>
   <main class="sheet">
-    <div class="brand"><span class="mark"></span><strong>Kimmie</strong></div>
+    <div class="brand"><span class="mark">${KIMMIE_PRINT_LOGO}</span><div class="brand-text"><strong>Kimmie</strong><small>the long way home</small></div></div>
     <div class="eyebrow">Relationship evidence index</div>
     <h1>${escapeHtml(state.members.dublin.name)} &amp; ${escapeHtml(state.members.hongKong.name)}</h1>
     <p class="meta">Dublin ↔ Hong Kong · Generated ${escapeHtml(generated)}</p>
@@ -423,9 +456,9 @@ export function EvidenceScreen({
             type="button"
             className="btn btn--ghost btn--sm"
             onClick={openPrintPack}
-            aria-label="Print pack"
+            aria-label="Download PDF pack"
           >
-            <Printer size={15} /> <span>Print</span>
+            <Printer size={15} /> <span>PDF</span>
           </button>
         </div>
       </section>

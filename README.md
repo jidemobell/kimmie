@@ -10,8 +10,9 @@
   - Days to Hug starts **unset** on purpose. There is no assumed date for a visit, visa, flight, or reunion. Set the date only when it is confirmed; edit or clear it at any time.
   - **Active plan card** — one plan from the Hug List is pinned here. If it has dates, it shows a live duration counter: countdown to the target (“12 days to go · Day 3 of 15”), “Day X and counting” when there’s no target, or “Starts in N days”. With both start and target dates it also shows a progress bar.
 - **The Hug List** — the planner: a flexible list of plans and milestones that starts **empty**. Nothing about the wedding, visa route, or destination is assumed. Add plans whenever they become real; edit or remove them any time. A few optional quick-add ideas are included as starting points, and every plan can be edited or removed. Each plan can have optional start and target dates and can be pinned as the single active plan on Our day. Ticking a plan off adds a dated Evidence Garden entry and clears its active pin; reopening or removing it takes that entry with it.
-- **Evidence Garden** — visits, flights, photos, receipts, messages, and Hug List plans in one chronological timeline. Add a photo (up to 8 MB), filter by type, export a JSON index, or open a printable **Evidence Index** (Print → Save as PDF).
+- **Evidence Garden** — visits, flights, photos, receipts, messages, and Hug List plans in one chronological timeline. Add a photo (up to 8 MB), filter by type, export a JSON index, or tap **PDF** to open the branded **Evidence Index** (real Kimmie logo, A4 print styles) → Print / Save as PDF.
 - **Private invite flow** — one phone creates the space; Kimmie shares a 6-character code, link, or QR; the other phone joins. No account or app store required.
+- **Use on another device** — the invite is single-use (one seat per partner). To open the same space in a second browser, **Settings → Copy device link** and open that private link there; it signs in as that member and is stripped from the address bar on load.
 - **Preview mode** — a sample space with both sides available so you can try every screen on one device. It is clearly labelled sample data and includes sample plans and memories, with Days to Hug left unset.
 - **Phone-first PWA** — installable manifest and icons, an **Apple Home Screen icon** (`apple-touch-icon`) plus **13 branded iPhone launch screens** (`apple-touch-startup-image`) so Kimmie opens full-screen without a white flash, cached app shell, safe-area spacing, 16px mobile inputs, bottom navigation, install guidance (including a Safari/Chrome hint when opened from WhatsApp), and an **offline last-synced snapshot** when the connection drops.
 
@@ -111,6 +112,6 @@ vite.config.ts            Vite + vite-plugin-pwa manifest/service worker
 
 ## Data & privacy
 
-Spaces are only reachable with a member token created at pairing. The JSON index export and print pack deliberately exclude tokens and invite codes. The offline cache is a `localStorage` snapshot of the last synced space on that device; **Leave this device** clears it.
+Spaces are only reachable with a member token created at pairing. **Device links contain that member token in the URL fragment** — anyone holding the link can open that side of the space, so treat it like a password and only open it on your own devices. The JSON index export and print pack deliberately exclude tokens and invite codes. The offline cache is a `localStorage` snapshot of the last synced space on that device; **Leave this device** clears it.
 
 For the real-world next step: deploy over HTTPS, back up `DATA_DIR`, and add encrypted storage / account recovery before relying on it for sensitive identity or travel documents.

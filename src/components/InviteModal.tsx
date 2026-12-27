@@ -79,7 +79,7 @@ export function InviteModal({
           <div>
             <strong>You’re both in.</strong>
             <span>
-              {partnerName} has joined this space. The invite stays here in case you need it again.
+              {partnerName} has joined this space. The invite works only once — to use Kimmie on another device, copy a device link from Settings.
             </span>
           </div>
         </div>

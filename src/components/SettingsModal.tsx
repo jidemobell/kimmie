@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, Clock3, Download, LogOut, QrCode, Smartphone, Sparkles, Users } from 'lucide-react';
+import { Check, Clock3, Copy, Download, LogOut, QrCode, Smartphone, Sparkles, Users } from 'lucide-react';
 import type { MemberId, SpaceState } from '../../shared/types';
 import api, { ApiError } from '../lib/api';
 import { minutesToTimeInput, timeInputToMinutes } from '../lib/time';
+import { deviceLinkFor } from '../lib/deviceLink';
 import { Avatar } from './Brand';
 import { Modal } from './Modal';
 
@@ -123,6 +124,16 @@ export function SettingsModal({
       setError(caught instanceof ApiError ? caught.message : 'Could not save settings.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const copyDeviceLink = async () => {
+    const link = deviceLinkFor(activeMember, activeToken);
+    try {
+      await navigator.clipboard.writeText(link);
+      onNotify('Device link copied — open it in your other browser. Keep it private.');
+    } catch {
+      window.prompt('Copy this device link and open it in your other browser:', link);
     }
   };
 
@@ -313,6 +324,24 @@ export function SettingsModal({
                   </>
                 )}
               </div>
+              {joinedBoth ? (
+                <div className="settings-device-link">
+                  <div>
+                    <span className="field-label">Use on another device</span>
+                    <p className="fine-print">
+                      Copy a private link and open it in the other browser to use this same space
+                      there. It signs in as you — keep it to yourself.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => void copyDeviceLink()}
+                  >
+                    <Copy size={15} /> Copy device link
+                  </button>
+                </div>
+              ) : null}
             </>
           )}
         </section>
