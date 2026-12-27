@@ -108,6 +108,7 @@ function normalizeSpace(raw: StoredSpace): StoredSpace {
     }
     return {
       ...milestone,
+      link: typeof milestone.link === 'string' ? milestone.link : '',
       startDate: typeof milestone.startDate === 'string' ? milestone.startDate : null,
       targetDate: typeof milestone.targetDate === 'string' ? milestone.targetDate : null,
       active,
@@ -272,6 +273,7 @@ function sampleMilestone(suggestionId: string): Milestone {
     date: null,
     note: '',
     completedAt: null,
+    link: '',
     startDate: null,
     targetDate: null,
     active: false,
@@ -301,6 +303,32 @@ function readTaskDescription(value: unknown): string {
     throw new HttpError(400, 'Keep plan details under 400 characters.');
   }
   return description;
+}
+
+function readTaskLink(value: unknown): string {
+  if (value === undefined || value === null) {
+    return '';
+  }
+  if (typeof value !== 'string') {
+    throw new HttpError(400, 'Plan link must be text.');
+  }
+  const link = value.trim();
+  if (!link) {
+    return '';
+  }
+  if (link.length > 500) {
+    throw new HttpError(400, 'Keep the plan link under 500 characters.');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(link);
+  } catch {
+    throw new HttpError(400, 'Enter a full link starting with https://');
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new HttpError(400, 'Plan links need to start with https:// or http://.');
+  }
+  return link;
 }
 
 function readOptionalDate(value: unknown, label: string): string | null {
@@ -860,6 +888,7 @@ app.post('/api/space/milestones', requireAuth, (req, res) => {
     | {
         title?: unknown;
         description?: unknown;
+        link?: unknown;
         startDate?: unknown;
         targetDate?: unknown;
         active?: unknown;
@@ -867,6 +896,7 @@ app.post('/api/space/milestones', requireAuth, (req, res) => {
     | undefined;
   const title = readTaskTitle(body?.title);
   const description = readTaskDescription(body?.description);
+  const link = readTaskLink(body?.link);
   const startDate = readOptionalDate(body?.startDate, 'start');
   const targetDate = readOptionalDate(body?.targetDate, 'target');
   assertDateOrder(startDate, targetDate);
@@ -879,6 +909,7 @@ app.post('/api/space/milestones', requireAuth, (req, res) => {
     date: null,
     note: '',
     completedAt: null,
+    link,
     startDate,
     targetDate,
     active: false,
@@ -930,6 +961,7 @@ app.patch('/api/space/milestones/:id', requireAuth, (req, res) => {
         note?: unknown;
         title?: unknown;
         description?: unknown;
+        link?: unknown;
         startDate?: unknown;
         targetDate?: unknown;
         active?: unknown;
@@ -941,6 +973,9 @@ app.patch('/api/space/milestones/:id', requireAuth, (req, res) => {
   }
   if (body?.description !== undefined) {
     milestone.description = readTaskDescription(body.description);
+  }
+  if (body?.link !== undefined) {
+    milestone.link = readTaskLink(body.link);
   }
 
   const nextStart =

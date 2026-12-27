@@ -61,6 +61,8 @@ export interface Milestone extends MilestoneDefinition {
   date: string | null;
   note: string;
   completedAt: string | null;
+  /** Optional link to a plan document, map or anything you both need. */
+  link: string;
   /** Optional planner start date, YYYY-MM-DD. */
   startDate: string | null;
   /** Optional planner target date, YYYY-MM-DD. */

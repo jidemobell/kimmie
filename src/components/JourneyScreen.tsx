@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import {
   Check,
   CheckCircle2,
+  ExternalLink,
   Pencil,
   Pin,
   Plus,
@@ -47,6 +48,7 @@ export function JourneyScreen({
   const [modal, setModal] = useState<ModalState | null>(null);
   const [titleValue, setTitleValue] = useState('');
   const [descriptionValue, setDescriptionValue] = useState('');
+  const [linkValue, setLinkValue] = useState('');
   const [startDateValue, setStartDateValue] = useState('');
   const [targetDateValue, setTargetDateValue] = useState('');
   const [activeValue, setActiveValue] = useState(false);
@@ -60,6 +62,7 @@ export function JourneyScreen({
     setModal({ mode: 'add' });
     setTitleValue(suggestion?.title ?? '');
     setDescriptionValue(suggestion?.description ?? '');
+    setLinkValue('');
     setStartDateValue('');
     setTargetDateValue('');
     setActiveValue(false);
@@ -72,6 +75,7 @@ export function JourneyScreen({
     setModal({ mode: 'task', milestone, tick: true });
     setTitleValue(milestone.title);
     setDescriptionValue(milestone.description);
+    setLinkValue(milestone.link);
     setStartDateValue(milestone.startDate ?? '');
     setTargetDateValue(milestone.targetDate ?? '');
     setActiveValue(false);
@@ -84,6 +88,7 @@ export function JourneyScreen({
     setModal({ mode: 'task', milestone, tick: false });
     setTitleValue(milestone.title);
     setDescriptionValue(milestone.description);
+    setLinkValue(milestone.link);
     setStartDateValue(milestone.startDate ?? '');
     setTargetDateValue(milestone.targetDate ?? '');
     setActiveValue(milestone.active && !milestone.done);
@@ -126,6 +131,7 @@ export function JourneyScreen({
         const nextState = await api.createMilestone(token, {
           title,
           description: descriptionValue.trim(),
+          link: linkValue.trim(),
           startDate: startDateValue || null,
           targetDate: targetDateValue || null,
           active: activeValue,
@@ -165,6 +171,7 @@ export function JourneyScreen({
         : {
             title,
             description: descriptionValue.trim(),
+            link: linkValue.trim(),
             startDate: startDateValue || null,
             targetDate: targetDateValue || null,
             active: activeValue,
@@ -360,6 +367,16 @@ export function JourneyScreen({
                     ) : null}
 
                     <div className="plan-foot">
+                      {milestone.link ? (
+                        <a
+                          className="plan-link"
+                          href={milestone.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink size={13} /> Open our plan
+                        </a>
+                      ) : null}
                       {milestone.done ? (
                         <>
                           <span className="plan-done">
@@ -438,6 +455,23 @@ export function JourneyScreen({
 
             {planFields ? (
               <>
+                <label className="field">
+                  <span>Plan link (optional)</span>
+                  <input
+                    type="url"
+                    inputMode="url"
+                    value={linkValue}
+                    onChange={(event) => {
+                      setLinkValue(event.target.value.slice(0, 500));
+                      if (modalError) {
+                        setModalError('');
+                      }
+                    }}
+                    placeholder="https://…"
+                    maxLength={500}
+                  />
+                  <small>Shows as an “Open our plan” button on this plan and on Our day.</small>
+                </label>
                 <div className="form-grid">
                   <label className="field">
                     <span>Start date (optional)</span>

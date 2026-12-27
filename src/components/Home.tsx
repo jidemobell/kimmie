@@ -1,5 +1,15 @@
 import { useMemo, useRef, useState } from 'react';
-import { CalendarDays, Camera, Moon, Pencil, Pin, Sparkles, Sun, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Camera,
+  ExternalLink,
+  Moon,
+  Pencil,
+  Pin,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react';
 import type { MemberId, MemberProfile, SpaceState } from '../../shared/types';
 import api, { ApiError } from '../lib/api';
 import { getPlanTiming } from '../lib/plan';
@@ -345,6 +355,16 @@ export function Home({
               </div>
               {planTiming.detail ? (
                 <p className="active-plan-detail">{planTiming.detail}</p>
+              ) : null}
+              {activePlan.link ? (
+                <a
+                  className="active-plan-doc-link"
+                  href={activePlan.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink size={14} /> Open our plan
+                </a>
               ) : null}
               {planTiming.progressPct !== null ? (
                 <div className="active-plan-progress" aria-hidden="true">

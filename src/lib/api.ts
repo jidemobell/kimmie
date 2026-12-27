@@ -153,6 +153,7 @@ export interface PushSubscriptionPayload {
 export interface MilestonePayload {
   title?: string;
   description?: string;
+  link?: string;
   startDate?: string | null;
   targetDate?: string | null;
   active?: boolean;

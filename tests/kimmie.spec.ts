@@ -656,3 +656,63 @@ test('hug list: add a plan from a suggestion, edit it, and remove it', async ({ 
 
   expect(errors).toEqual([]);
 });
+
+test('hug list: attach a plan link, pin it to Our day, and keep it when ticking off', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openPreview(page);
+  await openSection(page, /The Hug List/i);
+
+  await page.getByRole('button', { name: 'Add a plan' }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Plan name').fill('Our Hong Kong plan');
+  await dialog
+    .getByLabel('A little detail (optional)')
+    .fill('Applications, documents and our registry wedding — everything in one place.');
+  await dialog.getByLabel('Plan link (optional)').fill('https://kimmie.atensai.com/plan/');
+  await dialog.getByLabel(/Pin this plan to Our day/i).check();
+  await dialog.getByRole('button', { name: 'Add to the list' }).click();
+
+  const item = page.locator('.plan-row').filter({ hasText: 'Our Hong Kong plan' });
+  await expect(item).toBeVisible();
+  let rowLink = item.getByRole('link', { name: 'Open our plan' });
+  await expect(rowLink).toHaveAttribute('href', 'https://kimmie.atensai.com/plan/');
+  await expect(rowLink).toHaveAttribute('target', '_blank');
+  await expect(rowLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+  // The pinned plan also exposes the link on Our day.
+  await openSection(page, /Our day/i);
+  const homeLink = page
+    .locator('.active-plan-card')
+    .getByRole('link', { name: 'Open our plan' });
+  await expect(homeLink).toHaveAttribute('href', 'https://kimmie.atensai.com/plan/');
+
+  // Unsafe schemes are rejected; a valid edit replaces the link.
+  await openSection(page, /The Hug List/i);
+  await item.getByRole('button', { name: 'Edit plan' }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Plan link (optional)').fill('javascript:alert(1)');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(/https:\/\/ or http:\/\//);
+  await dialog.getByLabel('Plan link (optional)').fill('https://kimmie.atensai.com/plan/v2');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(dialog).toHaveCount(0);
+  rowLink = item.getByRole('link', { name: 'Open our plan' });
+  await expect(rowLink).toHaveAttribute('href', 'https://kimmie.atensai.com/plan/v2');
+
+  // Ticking the plan off keeps its link on the completed row.
+  await item.getByRole('button', { name: 'Tick it off' }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel('A line for the memory (optional)').fill('Sent our application today.');
+  await dialog.getByRole('button', { name: 'Tick it off' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(item).toContainText('Ticked off');
+  await expect(item.getByRole('link', { name: 'Open our plan' })).toHaveAttribute(
+    'href',
+    'https://kimmie.atensai.com/plan/v2',
+  );
+
+  // The only console noise is the browser reporting the deliberate 400 for the unsafe link.
+  expect(errors.filter((error) => !error.includes('status of 400'))).toEqual([]);
+});
