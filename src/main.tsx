@@ -12,6 +12,9 @@ import '@fontsource/dm-sans/latin-600.css';
 import '@fontsource/dm-sans/latin-700.css';
 import './styles.css';
 import App from './App';
+import { setupPWAUpdates } from './lib/pwa';
+
+setupPWAUpdates();
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

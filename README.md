@@ -15,6 +15,7 @@
 - **Use on another device** — the invite is single-use (one seat per partner). To open the same space in a second browser, **Settings → Copy device link** and open that private link there; it signs in as that member and is stripped from the address bar on load.
 - **Push notifications (Web Push, optional)** — Settings → Notifications → **Enable notifications** on each phone. Partner activity (a new plan, a plan ticked off, a new memory, Days to Hug set) pushes to the other person's subscribed devices; your own actions never notify you. The server sends with VAPID via `web-push` and stores subscriptions per device in `db.json`. iOS requires iOS 16.4+ and the app installed to the Home Screen.
 - **Preview mode** — a sample space with both sides available so you can try every screen on one device. It is clearly labelled sample data and includes sample plans and memories, with Days to Hug left unset.
+- **Auto-updating PWA shell** — `src/lib/pwa.ts` registers the service worker via `virtual:pwa-register`. It checks for a new `/sw.js` on launch, on returning to the foreground, when back online and every 60 seconds; when a new worker activates, the page reloads itself into the new build (no reinstall).
 - **Phone-first PWA** — installable manifest and icons, an **Apple Home Screen icon** (`apple-touch-icon`) plus **13 branded iPhone launch screens** (`apple-touch-startup-image`) so Kimmie opens full-screen without a white flash, cached app shell, safe-area spacing, 16px mobile inputs, bottom navigation, install guidance (including a Safari/Chrome hint when opened from WhatsApp), and an **offline last-synced snapshot** when the connection drops.
 
 ## Run it
@@ -60,6 +61,8 @@ A PWA needs **HTTPS** on a real phone for installation and service-worker suppor
 The repository includes a [Dockerfile](./Dockerfile) and serves the built PWA and API from one process on `PORT` (default `8787`). The only state is in `DATA_DIR` (default `./data`): `db.json` for spaces, planner plans, dates, settings and evidence metadata, plus `uploads/` for evidence photos.
 
 A typical deployment is one Docker web service, one small persistent volume mounted at `DATA_DIR`, and a reverse proxy or platform that terminates HTTPS (Caddy, Nginx, Render, Fly, etc.). Invite links use the browser’s current origin automatically.
+
+**Auto-deploy on the Vultr host:** `kimmie-autodeploy.timer` polls `origin/main` every 60 s; a new commit is fetched into `/opt/kimmie-src`, built, snapshotted to `/var/backups/kimmie/app/`, synced into `/opt/kimmie` and `kimmie.service` restarts (only after a health check does it record the SHA in `/var/lib/kimmie-autodeploy/deployed-sha`). Pushing to `main` is the deploy; logs: `journalctl -u kimmie-autodeploy.service`.
 
 - **Required env:** `PORT` (default `8787`), `DATA_DIR` (default `./data`), optional `HOST` (default `127.0.0.1`), `MAX_SPACES` (25), `RATE_LIMIT_MAX` (180 per 5 min).
 - **Push env (optional):** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (a `mailto:` or `https:` URL). Generate once with `npx web-push generate-vapid-keys`. Without these, the push APIs answer disabled and the Settings section explains push is not enabled.
