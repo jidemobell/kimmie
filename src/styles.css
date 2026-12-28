@@ -5802,3 +5802,123 @@ h3 {
 .push-nudge .fine-print {
   margin: 0;
 }
+
+/* Our day: the active plan is the hero until a Days to Hug countdown exists */
+.home-focus-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -6px 2px -8px;
+}
+
+.focus-countdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--pink-deep);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.focus-countdown-btn:hover {
+  background: var(--pink-soft);
+  border-color: var(--pink);
+}
+
+.home-focus-grid--solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home-focus-grid--solo .active-plan-card {
+  min-height: 230px;
+}
+
+/* The catching berry card, restored for the plan in focus (and paired with Days to Hug) */
+.active-plan-card--rich {
+  overflow: hidden;
+  border: 0;
+  color: var(--cream);
+  background:
+    radial-gradient(460px 300px at 94% 4%, rgba(248, 180, 204, 0.34), transparent 64%),
+    linear-gradient(150deg, #6f1344 0%, #8e1752 52%, #b22a67 100%);
+  box-shadow: 0 20px 44px rgba(111, 19, 68, 0.24);
+  gap: 10px;
+}
+
+.active-plan-card--rich::after {
+  display: none;
+}
+
+.active-plan-card--rich .active-plan-eyebrow {
+  color: var(--gold);
+}
+
+.active-plan-card--rich h2 {
+  color: var(--cream);
+}
+
+.active-plan-card--rich .active-plan-desc {
+  color: rgba(255, 247, 251, 0.8);
+}
+
+.active-plan-card--rich .active-plan-number {
+  color: var(--gold);
+}
+
+.active-plan-card--rich .active-plan-unit,
+.active-plan-card--rich .active-plan-tail {
+  color: var(--cream);
+}
+
+.active-plan-card--rich .active-plan-detail {
+  color: rgba(255, 247, 251, 0.72);
+}
+
+.active-plan-card--rich .active-plan-progress {
+  background: rgba(255, 247, 251, 0.18);
+}
+
+.active-plan-card--rich .active-plan-progress span {
+  background: linear-gradient(90deg, #f8b4cc, #f06292);
+}
+
+.active-plan-card--rich .active-plan-doc-link {
+  background: var(--gold);
+  color: var(--navy);
+}
+
+.active-plan-card--rich .active-plan-doc-link:hover {
+  background: #ffd0e0;
+}
+
+.active-plan-card--rich .active-plan-link {
+  color: var(--cream);
+  text-decoration-color: rgba(255, 247, 251, 0.35);
+}
+
+.home-focus-grid--solo .active-plan-card--rich h2 {
+  font-size: clamp(30px, 3.4vw, 42px);
+  max-width: 620px;
+}
+
+.home-focus-grid--solo .active-plan-card--rich .active-plan-desc {
+  font-size: 14px;
+  max-width: 560px;
+}
+
+.home-focus-grid--solo .active-plan-card--rich .active-plan-number {
+  font-size: clamp(56px, 6vw, 82px);
+}
+
+@media (max-width: 700px) {
+  .home-focus-toolbar {
+    margin: -4px 0 -6px;
+  }
+}

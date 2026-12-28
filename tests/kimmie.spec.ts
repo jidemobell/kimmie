@@ -45,7 +45,9 @@ test('preview: three screens, mobile layout and installable Kimmie shell', async
 
   await openPreview(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Jide');
-  await expect(page.locator('.hug-headline')).toContainText('No date yet');
+  // With no countdown date, the empty Days to Hug card stays out of the way.
+  await expect(page.locator('.next-hug-card')).toHaveCount(0);
+  await expect(page.locator('.active-plan-card--rich')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start the countdown' })).toBeVisible();
   await expect(page.getByText('8h together')).toBeVisible();
   await expect(page.getByText(/Dublin 07:00–15:00 = Hong Kong 15:00–23:00/)).toBeVisible();
@@ -447,9 +449,9 @@ test('journey, evidence exports, next visit and awake hours all work', async ({ 
   const errors = collectErrors(page);
   await openPreview(page);
 
-  // Days to Hug can start empty and be set whenever a date is confirmed.
-  await expect(page.locator('.hug-headline')).toContainText('No date yet');
-  await page.getByRole('button', { name: 'Edit Days to Hug' }).click();
+  // Days to Hug stays hidden until a date is confirmed; the toolbar button opens it.
+  await expect(page.locator('.next-hug-card')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start the countdown' }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Date').fill('2027-05-20');
   await dialog.getByLabel('A little note').fill('Spring trip');
@@ -610,7 +612,9 @@ test('phone PWA: install guidance and an offline last-synced snapshot', async ({
   await page.getByRole('button', { name: /Explore the preview/i }).click();
   await expect(page.locator('.home-page')).toBeVisible();
   await expect(page.locator('.mobile-nav')).toBeVisible();
-  await expect(page.locator('.hug-headline')).toContainText('No date yet');
+  await expect(page.locator('.next-hug-card')).toHaveCount(0);
+  await expect(page.locator('.active-plan-card--rich')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start the countdown' })).toBeVisible();
 
   // Settings explains how to install Kimmie on a phone when no native prompt is available.
   await page.locator('.mobile-settings').click();
@@ -634,7 +638,8 @@ test('phone PWA: install guidance and an offline last-synced snapshot', async ({
   await page.reload();
   await expect(page.locator('.offline-banner')).toBeVisible();
   await expect(page.locator('.home-page')).toBeVisible();
-  await expect(page.locator('.hug-headline')).toContainText('No date yet');
+  await expect(page.locator('.active-plan-card--rich')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start the countdown' })).toBeVisible();
 
   await context.setOffline(false);
   await expect(page.locator('.offline-banner')).toHaveCount(0);
@@ -806,19 +811,26 @@ test('planner: a pinned plan stays simple until you opt into a counter, and can 
   await expect(planItem).toContainText('ON OUR DAY');
   await expect(planItem.getByRole('button', { name: 'Use as Days to Hug' })).toBeVisible();
 
-  // A pinned plan without the opt-in shows as a plain plan — no counter, no progress bar.
+  // A pinned plan without the opt-in shows as a plain plan — no counter, no progress bar —
+  // and with no Days to Hug date it is the sole hero card (no empty "No date" widget).
   await openSection(page, /Our day/i);
   const card = page.locator('.active-plan-card');
   await expect(card).toContainText('Our Hong Kong plan');
+  await expect(card).toHaveClass(/active-plan-card--rich/);
+  await expect(page.locator('.next-hug-card')).toHaveCount(0);
+  await expect(page.locator('.home-focus-grid--solo')).toBeVisible();
   await expect(card.locator('.active-plan-number')).toHaveCount(0);
   await expect(card.locator('.active-plan-progress')).toHaveCount(0);
 
-  // Promote it to Days to Hug using its target date.
+  // Promote it to Days to Hug using its target date: the countdown hero appears beside the plan.
   await openSection(page, /The Hug List/i);
   await planItem.getByRole('button', { name: 'Use as Days to Hug' }).click();
   await expect(planItem).toContainText('On Days to Hug');
   await expect(planItem.getByRole('button', { name: 'Use as Days to Hug' })).toHaveCount(0);
   await openSection(page, /Our day/i);
+  await expect(page.locator('.next-hug-card')).toBeVisible();
+  await expect(page.locator('.home-focus-grid--solo')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start the countdown' })).toHaveCount(0);
   await expect(page.locator('.hug-label')).toHaveText('Our Hong Kong plan');
   await expect(page.locator('.hug-date')).toHaveText(localDateKeyOffset(7).replace(/-/g, '.'));
   await expect(page.locator('.hug-headline')).toContainText('days until our next hug');

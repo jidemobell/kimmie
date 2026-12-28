@@ -297,46 +297,44 @@ export function Home({
         </div>
       ) : null}
 
-      <section className="home-focus-grid">
-        <article className="next-hug-card next-hug-card--simple">
-          <div className="next-hug-glow" aria-hidden="true" />
-          <div className="next-hug-top">
-            <div className="eyebrow eyebrow--gold">
-              <CalendarDays size={13} /> DAYS TO HUG
-            </div>
-            <button
-              type="button"
-              className="hero-edit"
-              onClick={openVisitModal}
-              aria-label="Edit Days to Hug"
-              title="Set or edit our Days to Hug date"
-            >
-              <Pencil size={15} />
-            </button>
-          </div>
+      {!state.nextVisit ? (
+        <div className="home-focus-toolbar">
+          <button type="button" className="focus-countdown-btn" onClick={openVisitModal}>
+            <CalendarDays size={15} /> Start the countdown
+          </button>
+        </div>
+      ) : null}
 
-          <div className="hug-copy">
-            <div className="hug-headline">{visitHeadline}</div>
-            {state.nextVisit ? (
+      <section className={`home-focus-grid ${state.nextVisit ? '' : 'home-focus-grid--solo'}`}>
+        {state.nextVisit ? (
+          <article className="next-hug-card next-hug-card--simple">
+            <div className="next-hug-glow" aria-hidden="true" />
+            <div className="next-hug-top">
+              <div className="eyebrow eyebrow--gold">
+                <CalendarDays size={13} /> DAYS TO HUG
+              </div>
+              <button
+                type="button"
+                className="hero-edit"
+                onClick={openVisitModal}
+                aria-label="Edit Days to Hug"
+                title="Set or edit our Days to Hug date"
+              >
+                <Pencil size={15} />
+              </button>
+            </div>
+
+            <div className="hug-copy">
+              <div className="hug-headline">{visitHeadline}</div>
               <div className="hug-meta">
                 <span className="hug-label">{state.nextVisit.label}</span>
                 <span className="hug-date">{state.nextVisit.date.replace(/-/g, '.')}</span>
               </div>
-            ) : (
-              <>
-                <p className="hug-empty-copy">
-                  When the next visa or flight is confirmed, set the date and we’ll start
-                  counting.
-                </p>
-                <button type="button" className="btn btn--light btn--sm" onClick={openVisitModal}>
-                  Start the countdown
-                </button>
-              </>
-            )}
-          </div>
-        </article>
+            </div>
+          </article>
+        ) : null}
 
-        <article className="active-plan-card">
+        <article className={`active-plan-card ${activePlan ? 'active-plan-card--rich' : ''}`}>
           <div className="active-plan-top">
             <div className="eyebrow active-plan-eyebrow">
               <Pin size={13} /> {activePlan ? 'ACTIVE PLAN' : 'OUR PLAN'}
