@@ -774,6 +774,16 @@ test('plan doc: private Hug Plan opens for a member and not for strangers', asyn
   await planPage.locator('#documents .check input').first().click();
   await expect(planPage.locator('#count')).toHaveText('0 / 12 done · 1 in progress');
 
+  // Home-screen PWA opens the plan in the same window, so a sticky Back control returns to the app.
+  await planPage.setViewportSize({ width: 375, height: 812 });
+  const back = planPage.getByRole('link', { name: 'Back to Kimmie', exact: true });
+  await expect(back).toBeVisible();
+  await expect(back).toHaveAttribute('href', '/#journey');
+  expect(await planPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await back.click();
+  await expect(planPage.locator('.journey-page')).toBeVisible();
+  await expect(planPage.getByRole('heading', { name: 'Our plans.' })).toBeVisible();
+
   expect(errors).toEqual([]);
 });
 
