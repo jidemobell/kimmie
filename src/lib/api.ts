@@ -254,21 +254,23 @@ const api = {
     return `/api/space/evidence/${encodeURIComponent(evidenceId)}/image?token=${encodeURIComponent(token)}`;
   },
 
-  async uploadCouplePhoto(token: string, image: File): Promise<SpaceState> {
+  async uploadMemberPhoto(token: string, member: MemberId, image: File): Promise<SpaceState> {
     const form = new FormData();
     form.append('image', image, image.name);
-    return apiRequest<SpaceState>('/api/space/photo', token, {
+    return apiRequest<SpaceState>(`/api/space/photos/${encodeURIComponent(member)}`, token, {
       method: 'POST',
       body: form,
     });
   },
 
-  async removeCouplePhoto(token: string): Promise<SpaceState> {
-    return apiRequest<SpaceState>('/api/space/photo', token, { method: 'DELETE' });
+  async removeMemberPhoto(token: string, member: MemberId): Promise<SpaceState> {
+    return apiRequest<SpaceState>(`/api/space/photos/${encodeURIComponent(member)}`, token, {
+      method: 'DELETE',
+    });
   },
 
-  couplePhotoUrl(token: string, updatedAt: string): string {
-    return `/api/space/photo?token=${encodeURIComponent(token)}&v=${encodeURIComponent(updatedAt)}`;
+  memberPhotoUrl(token: string, member: MemberId, updatedAt: string): string {
+    return `/api/space/photos/${encodeURIComponent(member)}?token=${encodeURIComponent(token)}&v=${encodeURIComponent(updatedAt)}`;
   },
 
   async getPushConfig(): Promise<PushConfig> {

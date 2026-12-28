@@ -67,6 +67,12 @@ interface StoredPushSubscription {
   updatedAt: string;
 }
 
+interface StoredPhoto {
+  file: string;
+  mime: string;
+  updatedAt: string;
+}
+
 interface StoredSpace {
   id: string;
   inviteCode: string;
@@ -78,9 +84,7 @@ interface StoredSpace {
   milestones: Milestone[];
   evidence: StoredEvidence[];
   pushSubscriptions?: StoredPushSubscription[];
-  couplePhotoFile?: string;
-  couplePhotoMime?: string;
-  couplePhotoUpdatedAt?: string;
+  photos?: Partial<Record<MemberId, StoredPhoto>>;
 }
 
 interface Db {
@@ -117,6 +121,39 @@ function normalizeSpace(raw: StoredSpace): StoredSpace {
   });
   space.evidence = Array.isArray(space.evidence) ? space.evidence : [];
   space.pushSubscriptions = Array.isArray(space.pushSubscriptions) ? space.pushSubscriptions : [];
+
+  // Migrate the old single shared polaroid into Jide's side of the new two-photo ring.
+  const legacy = raw as StoredSpace & {
+    couplePhotoFile?: string;
+    couplePhotoMime?: string;
+    couplePhotoUpdatedAt?: string;
+  };
+  const photos: Partial<Record<MemberId, StoredPhoto>> = {};
+  if (raw.photos && typeof raw.photos === 'object') {
+    for (const member of MEMBER_IDS) {
+      const photo = raw.photos[member];
+      if (
+        photo &&
+        typeof photo.file === 'string' &&
+        typeof photo.mime === 'string' &&
+        typeof photo.updatedAt === 'string'
+      ) {
+        photos[member] = { file: photo.file, mime: photo.mime, updatedAt: photo.updatedAt };
+      }
+    }
+  }
+  if (legacy.couplePhotoFile && !photos.dublin && !photos.hongKong) {
+    photos.dublin = {
+      file: legacy.couplePhotoFile,
+      mime: legacy.couplePhotoMime ?? 'image/jpeg',
+      updatedAt: legacy.couplePhotoUpdatedAt ?? raw.createdAt,
+    };
+  }
+  space.photos = photos;
+  const legacyRecord = space as unknown as Record<string, unknown>;
+  delete legacyRecord.couplePhotoFile;
+  delete legacyRecord.couplePhotoMime;
+  delete legacyRecord.couplePhotoUpdatedAt;
   return space;
 }
 
@@ -392,9 +429,10 @@ function serializeSpace(space: StoredSpace, viewer: MemberId): SpaceState {
     viewer,
     members: space.members,
     nextVisit: space.nextVisit,
-    couplePhoto: space.couplePhotoFile
-      ? { updatedAt: space.couplePhotoUpdatedAt ?? space.createdAt }
-      : null,
+    memberPhotos: {
+      dublin: space.photos?.dublin ? { updatedAt: space.photos.dublin.updatedAt } : null,
+      hongKong: space.photos?.hongKong ? { updatedAt: space.photos.hongKong.updatedAt } : null,
+    },
     milestones: space.milestones,
     evidence: [...space.evidence]
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
@@ -567,7 +605,9 @@ function pruneDemoSpaces(): void {
   }
   for (const space of removed) {
     space.evidence.forEach((item) => deleteUpload(item.imageFile));
-    deleteUpload(space.couplePhotoFile);
+    for (const photo of Object.values(space.photos ?? {})) {
+      deleteUpload(photo?.file);
+    }
   }
   db.spaces = db.spaces.filter((space) => !removed.has(space));
   saveDb();
@@ -1175,36 +1215,58 @@ app.get('/api/space/evidence/:id/image', requireAuth, (req, res) => {
   sendUpload(res, item?.imageFile, item?.imageMime);
 });
 
-app.post('/api/space/photo', requireAuth, upload.single('image'), (req, res) => {
+app.post('/api/space/photos/:member', requireAuth, upload.single('image'), (req, res) => {
   const auth = getAuth(res);
+  if (req.params.member !== auth.member) {
+    throw new HttpError(403, 'You can only change your own photo.');
+  }
   if (!req.file) {
-    throw new HttpError(400, 'Choose a photo of the two of you first.');
+    throw new HttpError(400, 'Choose a photo of you first.');
   }
   const saved = saveUpload(req.file, 'image');
-  if (auth.space.couplePhotoFile && auth.space.couplePhotoFile !== saved.filename) {
-    deleteUpload(auth.space.couplePhotoFile);
+  const photos = (auth.space.photos ??= {});
+  const previous = photos[auth.member];
+  if (previous && previous.file !== saved.filename) {
+    deleteUpload(previous.file);
   }
-  auth.space.couplePhotoFile = saved.filename;
-  auth.space.couplePhotoMime = saved.mime;
-  auth.space.couplePhotoUpdatedAt = new Date().toISOString();
+  photos[auth.member] = {
+    file: saved.filename,
+    mime: saved.mime,
+    updatedAt: new Date().toISOString(),
+  };
   saveDb();
+  notifyPartner(auth.space, auth.member, {
+    title: `${auth.space.members[auth.member].name} added a photo`,
+    body: 'Open Kimmie to see it on Our day.',
+    url: '/#home',
+    tag: `photo-${auth.member}`,
+  });
   res.json(serializeSpace(auth.space, auth.member));
 });
 
-app.get('/api/space/photo', requireAuth, (_req, res) => {
+app.get('/api/space/photos/:member', requireAuth, (req, res) => {
   const auth = getAuth(res);
-  if (!auth.space.couplePhotoFile) {
-    throw new HttpError(404, 'No photo of the two of you has been added yet.');
+  const member = req.params.member;
+  if (!isMemberId(member)) {
+    throw new HttpError(404, 'That photo could not be found.');
   }
-  sendUpload(res, auth.space.couplePhotoFile, auth.space.couplePhotoMime);
+  const photo = auth.space.photos?.[member];
+  if (!photo) {
+    throw new HttpError(404, 'That photo has not been added yet.');
+  }
+  sendUpload(res, photo.file, photo.mime);
 });
 
-app.delete('/api/space/photo', requireAuth, (_req, res) => {
+app.delete('/api/space/photos/:member', requireAuth, (req, res) => {
   const auth = getAuth(res);
-  deleteUpload(auth.space.couplePhotoFile);
-  auth.space.couplePhotoFile = undefined;
-  auth.space.couplePhotoMime = undefined;
-  auth.space.couplePhotoUpdatedAt = undefined;
+  if (req.params.member !== auth.member) {
+    throw new HttpError(403, 'You can only remove your own photo.');
+  }
+  const photo = auth.space.photos?.[auth.member];
+  if (photo) {
+    deleteUpload(photo.file);
+    delete auth.space.photos?.[auth.member];
+  }
   saveDb();
   res.json(serializeSpace(auth.space, auth.member));
 });

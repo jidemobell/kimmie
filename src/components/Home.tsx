@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Camera,
   ExternalLink,
+  Heart,
   Moon,
   Pencil,
   Pin,
@@ -10,7 +11,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import type { MemberId, MemberProfile, SpaceState } from '../../shared/types';
+import { MEMBER_IDS, type MemberId, type MemberProfile, type SpaceState } from '../../shared/types';
 import api, { ApiError } from '../lib/api';
 import { getPlanTiming, planLinkHref } from '../lib/plan';
 import {
@@ -62,23 +63,25 @@ function ClockBlock({ profile, now }: { profile: MemberProfile; now: Date }) {
   );
 }
 
-function CouplePolaroid({
+function CouplePolaroids({
   token,
   state,
+  activeMember,
   onState,
   onNotify,
 }: {
   token: string;
   state: SpaceState;
+  activeMember: MemberId;
   onState: (state: SpaceState) => void;
   onNotify: (message: string, tone?: 'success' | 'error') => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const photo = state.couplePhoto ?? null;
+  const [busyMember, setBusyMember] = useState<MemberId | null>(null);
 
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    const member = activeMember;
     event.target.value = '';
     if (!file) {
       return;
@@ -87,67 +90,126 @@ function CouplePolaroid({
       onNotify('Choose a photo file — JPG, PNG or WebP works best.', 'error');
       return;
     }
-    setBusy(true);
+    setBusyMember(member);
     try {
-      const next = await api.uploadCouplePhoto(token, file);
+      const next = await api.uploadMemberPhoto(token, member, file);
       onState(next);
-      onNotify('Our photo is saved.');
+      onNotify('Your photo is saved.');
     } catch (caught) {
-      onNotify(caught instanceof ApiError ? caught.message : 'Could not save our photo.', 'error');
+      onNotify(caught instanceof ApiError ? caught.message : 'Could not save your photo.', 'error');
     } finally {
-      setBusy(false);
+      setBusyMember(null);
     }
   };
 
-  const handleRemove = async () => {
-    setBusy(true);
+  const handleRemove = async (member: MemberId) => {
+    setBusyMember(member);
     try {
-      const next = await api.removeCouplePhoto(token);
+      const next = await api.removeMemberPhoto(token, member);
       onState(next);
-      onNotify('Our photo was removed.');
+      onNotify('Your photo was removed.');
     } catch (caught) {
-      onNotify(caught instanceof ApiError ? caught.message : 'Could not remove our photo.', 'error');
+      onNotify(caught instanceof ApiError ? caught.message : 'Could not remove your photo.', 'error');
     } finally {
-      setBusy(false);
+      setBusyMember(null);
     }
   };
 
   return (
-    <div className={`polaroid${photo ? '' : ' polaroid--empty'}${busy ? ' is-busy' : ''}`}>
-      <button
-        type="button"
-        className="polaroid-btn"
-        onClick={() => inputRef.current?.click()}
-        disabled={busy}
-        aria-label={photo ? 'Change our photo' : 'Add a photo of us'}
-      >
-        <span className="polaroid-photo">
-          {photo ? (
-            <img src={api.couplePhotoUrl(token, photo.updatedAt)} alt="The two of us" />
-          ) : (
-            <>
-              <Camera size={20} aria-hidden="true" />
-              <span>
-                add our
-                <br />
-                photo
-              </span>
-            </>
-          )}
-        </span>
-        <span className="polaroid-caption">{busy ? 'saving…' : photo ? 'us.' : 'you & me'}</span>
-      </button>
-      {photo && !busy ? (
-        <button
-          type="button"
-          className="polaroid-remove"
-          onClick={() => void handleRemove()}
-          aria-label="Remove our photo"
-          title="Remove our photo"
-        >
-          <X size={12} />
-        </button>
-      ) : null}
+    <div className="photo-ring" role="group" aria-label="Our photos">
+      <svg className="photo-ring-tangle" viewBox="0 0 230 176" aria-hidden="true">
+        <defs>
+          <linearGradient id="tangleStroke" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f06292" />
+            <stop offset="0.55" stopColor="#d4856a" />
+            <stop offset="1" stopColor="#f8b4cc" />
+          </linearGradient>
+        </defs>
+        <path d="M116 10 C161 6 206 34 214 78 C222 122 194 160 150 170 C112 179 68 177 38 152 C10 128 -2 88 16 54 C34 22 74 8 112 12 C148 16 184 44 190 82 C196 120 168 152 128 162 C92 171 52 160 30 130 C10 102 16 64 44 38 C68 16 100 12 128 20" />
+        <path className="photo-ring-tangle-dash" d="M32 150 C12 128 8 90 26 60 C46 28 86 16 124 22 C162 28 196 58 198 96 C200 134 168 160 130 168" />
+      </svg>
+
+      {MEMBER_IDS.map((member) => {
+        const name = state.members[member].name;
+        const photo = state.memberPhotos?.[member] ?? null;
+        const isOwn = member === activeMember;
+        const busy = busyMember === member;
+        const caption = busy ? 'saving…' : `${name.toLowerCase()}.`;
+        return (
+          <div
+            key={member}
+            className={`photo-card photo-card--${member}${photo ? '' : ' is-empty'}${
+              isOwn ? ' is-own' : ''
+            }${busy ? ' is-busy' : ''}`}
+          >
+            {isOwn ? (
+              <button
+                type="button"
+                className="photo-card-btn"
+                onClick={() => inputRef.current?.click()}
+                disabled={busyMember !== null}
+                aria-label={photo ? 'Change your photo' : 'Add your photo'}
+              >
+                <span className="photo-card-frame">
+                  {photo ? (
+                    <img
+                      src={api.memberPhotoUrl(token, member, photo.updatedAt)}
+                      alt={`${name}’s photo`}
+                    />
+                  ) : (
+                    <>
+                      <Camera size={18} aria-hidden="true" />
+                      <span>
+                        add
+                        <br />
+                        yours
+                      </span>
+                    </>
+                  )}
+                </span>
+                <span className="photo-card-caption">{caption}</span>
+              </button>
+            ) : (
+              <div
+                className="photo-card-btn photo-card-btn--static"
+                aria-label={photo ? `${name}’s photo` : `Waiting for ${name}’s photo`}
+              >
+                <span className="photo-card-frame">
+                  {photo ? (
+                    <img
+                      src={api.memberPhotoUrl(token, member, photo.updatedAt)}
+                      alt={`${name}’s photo`}
+                    />
+                  ) : (
+                    <>
+                      <Heart size={16} aria-hidden="true" />
+                      <span>
+                        waiting
+                        <br />
+                        for {name.toLowerCase()}
+                      </span>
+                    </>
+                  )}
+                </span>
+                <span className="photo-card-caption">{caption}</span>
+              </div>
+            )}
+            {isOwn && photo && !busy ? (
+              <button
+                type="button"
+                className="photo-card-remove"
+                onClick={() => void handleRemove(member)}
+                aria-label="Remove your photo"
+                title="Remove your photo"
+              >
+                <X size={12} />
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+
+      <Heart className="photo-ring-heart" size={15} fill="currentColor" aria-hidden="true" />
       <input
         ref={inputRef}
         type="file"
@@ -277,7 +339,13 @@ export function Home({
             {greetingFor(now, me.timeZone)}, {me.name}.
           </h1>
         </div>
-        <CouplePolaroid token={token} state={state} onState={onState} onNotify={onNotify} />
+        <CouplePolaroids
+          token={token}
+          state={state}
+          activeMember={activeMember}
+          onState={onState}
+          onNotify={onNotify}
+        />
       </header>
 
       {relayIncomplete ? (

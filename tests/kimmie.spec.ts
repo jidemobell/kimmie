@@ -126,35 +126,68 @@ test('preview: three screens, mobile layout and installable Kimmie shell', async
   expect(errors).toEqual([]);
 });
 
-test('couple photo: add a polaroid of the two of us on Our day, then remove it', async ({ page }) => {
+test('our photos: each partner adds their own polaroid and both see the pair', async ({ page }) => {
   const errors = collectErrors(page);
   await openPreview(page);
 
-  const polaroid = page.locator('.polaroid');
-  await expect(polaroid).toBeVisible();
-  await expect(polaroid).toHaveClass(/polaroid--empty/);
-  await expect(polaroid.locator('.polaroid-caption')).toHaveText('you & me');
+  const ring = page.locator('.photo-ring');
+  const jideCard = ring.locator('.photo-card--dublin');
+  const kimmyCard = ring.locator('.photo-card--hongKong');
+  await expect(ring).toBeVisible();
+  await expect(jideCard).toHaveClass(/is-empty/);
+  await expect(kimmyCard).toHaveClass(/is-empty/);
+  await expect(jideCard.locator('.photo-card-caption')).toHaveText('jide.');
+  await expect(kimmyCard.locator('.photo-card-caption')).toHaveText('kimmy.');
+  await expect(kimmyCard).toContainText('waiting');
+  await expect(page.getByRole('button', { name: 'Add your photo' })).toHaveCount(1);
 
-  await polaroid.locator('input[type="file"]').setInputFiles({
-    name: 'us.png',
+  // Jide adds his own photo.
+  let chooserPromise = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Add your photo' }).click();
+  await (await chooserPromise).setFiles({
+    name: 'jide.png',
     mimeType: 'image/png',
     buffer: TINY_PNG,
   });
-  await expect(polaroid).not.toHaveClass(/polaroid--empty/);
-  await expect(polaroid.locator('.polaroid-caption')).toHaveText('us.');
+  await expect(jideCard).not.toHaveClass(/is-empty/);
+  await expect(jideCard.locator('.photo-card-frame img')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change your photo' })).toBeVisible();
+
+  // Kimmy's side starts empty on her phone — Jide's photo is waiting for her.
+  await page.locator('.demo-switch-btn').filter({ hasText: 'Kimmy' }).click();
+  await expect(jideCard).not.toHaveClass(/is-empty/);
+  await expect(kimmyCard).toHaveClass(/is-empty/);
+  await expect(page.getByRole('button', { name: 'Add your photo' })).toHaveCount(1);
+
+  chooserPromise = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Add your photo' }).click();
+  await (await chooserPromise).setFiles({
+    name: 'kimmy.png',
+    mimeType: 'image/png',
+    buffer: TINY_PNG,
+  });
+  await expect(kimmyCard).not.toHaveClass(/is-empty/);
+  await expect(jideCard).not.toHaveClass(/is-empty/);
+
+  // Back on Jide's phone both polaroids are visible; only his own can be removed.
+  await page.locator('.demo-switch-btn').filter({ hasText: 'Jide' }).click();
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const image = document.querySelector('.polaroid-photo img') as HTMLImageElement | null;
-        return Boolean(image && image.complete && image.naturalWidth > 0);
+        const images = Array.from(document.querySelectorAll('.photo-card-frame img')) as HTMLImageElement[];
+        return images.filter((image) => image.complete && image.naturalWidth > 0).length;
       }),
     )
-    .toBe(true);
+    .toBe(2);
+  await expect(page.getByRole('button', { name: 'Remove your photo' })).toHaveCount(1);
+  await expect(kimmyCard.locator('.photo-card-remove')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Remove our photo' }).click();
-  await expect(polaroid).toHaveClass(/polaroid--empty/);
-  await expect(polaroid.locator('.polaroid-caption')).toHaveText('you & me');
-  await expect(polaroid.locator('.polaroid-photo img')).toHaveCount(0);
+  // Removing his photo leaves Kimmy's polaroid in place.
+  await page.getByRole('button', { name: 'Remove your photo' }).click();
+  await expect(jideCard).toHaveClass(/is-empty/);
+  await expect(jideCard.locator('.photo-card-frame img')).toHaveCount(0);
+  await expect(kimmyCard).not.toHaveClass(/is-empty/);
+  await expect(kimmyCard.locator('.photo-card-frame img')).toBeVisible();
 
   expect(errors).toEqual([]);
 });
