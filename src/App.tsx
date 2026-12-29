@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Lock,
+  PenLine,
   RefreshCw,
   Route,
   Settings,
@@ -32,10 +33,11 @@ import { InstallHint } from './components/InstallHint';
 import { JourneyScreen } from './components/JourneyScreen';
 import { Onboarding } from './components/Onboarding';
 import { SettingsModal } from './components/SettingsModal';
+import { SignatureScreen } from './components/SignatureScreen';
 
-type View = 'home' | 'journey' | 'evidence';
+type View = 'home' | 'journey' | 'evidence' | 'signatures';
 
-const VIEWS: View[] = ['home', 'journey', 'evidence'];
+const VIEWS: View[] = ['home', 'journey', 'evidence', 'signatures'];
 
 const NAV_ITEMS = [
   {
@@ -58,6 +60,13 @@ const NAV_ITEMS = [
     mobileLabel: 'Garden',
     hint: 'Our paper trail',
     icon: Sprout,
+  },
+  {
+    id: 'signatures' as const,
+    label: 'Our signatures',
+    mobileLabel: 'Sign',
+    hint: 'Handwritten ink for paperwork',
+    icon: PenLine,
   },
 ];
 
@@ -454,6 +463,16 @@ export default function App() {
           <EvidenceScreen
             state={state}
             now={now}
+            activeMember={activeMember}
+            token={activeToken}
+            onState={applyState}
+            onNotify={notify}
+          />
+        );
+      case 'signatures':
+        return (
+          <SignatureScreen
+            state={state}
             activeMember={activeMember}
             token={activeToken}
             onState={applyState}

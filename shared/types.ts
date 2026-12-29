@@ -146,6 +146,8 @@ export interface SpaceState {
   nextVisit: NextVisit | null;
   /** One photo per partner, shown as two polaroids beside the greeting on Our day. */
   memberPhotos: Record<MemberId, { updatedAt: string } | null>;
+  /** One handwritten signature per partner, kept as a transparent PNG. */
+  memberSignatures: Record<MemberId, { updatedAt: string } | null>;
   milestones: Milestone[];
   evidence: EvidenceItem[];
 }

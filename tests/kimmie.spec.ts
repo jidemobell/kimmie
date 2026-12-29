@@ -116,7 +116,7 @@ test('preview: three screens, mobile layout and installable Kimmie shell', async
   // Mobile layout should not create horizontal page overflow on any tab.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.mobile-nav')).toBeVisible();
-  for (const label of [/Home/i, /Hug List/i, /Garden/i]) {
+  for (const label of [/Home/i, /Hug List/i, /Garden/i, /Sign/i]) {
     await page.locator('.mobile-nav').getByRole('button', { name: label }).click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
@@ -188,6 +188,157 @@ test('our photos: each partner adds their own polaroid and both see the pair', a
   await expect(jideCard.locator('.photo-card-frame img')).toHaveCount(0);
   await expect(kimmyCard).not.toHaveClass(/is-empty/);
   await expect(kimmyCard.locator('.photo-card-frame img')).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test('signatures: a finger signature is captured, saved as a transparent PNG and downloadable by the partner', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openPreview(page);
+  await openSection(page, /Our signatures/i);
+
+  await expect(page.getByRole('heading', { name: 'Signed by hand.' })).toBeVisible();
+  const cards = page.locator('.signature-card');
+  const jideCard = cards.filter({ hasText: 'Jide' });
+  const kimmyCard = cards.filter({ hasText: 'Kimmy' });
+  await expect(jideCard.locator('.signature-frame')).toHaveClass(/is-empty/);
+  await expect(kimmyCard.locator('.signature-frame')).toHaveClass(/is-empty/);
+  await expect(page.getByRole('button', { name: 'Sign your name' })).toHaveCount(1);
+
+  // Kimmy opens the pad on her side of the preview.
+  await page.locator('.demo-switch-btn').filter({ hasText: 'Kimmy' }).click();
+  await page.getByRole('button', { name: 'Sign your name' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Sign your name' })).toBeVisible();
+  const canvas = dialog.locator('.signature-pad-canvas');
+  await expect(canvas).toBeVisible();
+  const saveButton = dialog.getByRole('button', { name: 'Save signature' });
+  await expect(saveButton).toBeDisabled();
+
+  const box = await canvas.boundingBox();
+  expect(box).toBeTruthy();
+  if (!box) {
+    throw new Error('Signature pad is not visible.');
+  }
+  const drawStroke = async (points: [number, number][]) => {
+    const [first, ...rest] = points;
+    await page.mouse.move(box.x + box.width * first[0], box.y + box.height * first[1]);
+    await page.mouse.down();
+    for (const [x, y] of rest) {
+      await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 5 });
+    }
+    await page.mouse.up();
+  };
+  const strokeOne: [number, number][] = [
+    [0.18, 0.66],
+    [0.24, 0.32],
+    [0.3, 0.64],
+    [0.37, 0.34],
+    [0.44, 0.6],
+    [0.5, 0.42],
+  ];
+  const strokeTwo: [number, number][] = [
+    [0.56, 0.54],
+    [0.66, 0.46],
+    [0.76, 0.56],
+    [0.84, 0.44],
+  ];
+
+  // A stray tap is refused — a signature needs a real stroke.
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(saveButton).toBeEnabled();
+  await saveButton.click();
+  await expect(dialog.getByRole('alert')).toContainText('a single tap is too small');
+  await dialog.getByRole('button', { name: 'Clear' }).click();
+  await expect(saveButton).toBeDisabled();
+
+  // Undo removes only the last stroke.
+  await drawStroke(strokeOne);
+  await expect(saveButton).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Undo' }).click();
+  await expect(saveButton).toBeDisabled();
+
+  await drawStroke(strokeOne);
+  await drawStroke(strokeTwo);
+  await expect(saveButton).toBeEnabled();
+  await saveButton.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Your signature is saved.')).toBeVisible();
+  await expect(kimmyCard.locator('.pill')).toHaveText('Signed');
+  await expect
+    .poll(() =>
+      kimmyCard.locator('.signature-frame img').evaluate((image: HTMLImageElement) =>
+        Boolean(image.complete && image.naturalWidth > 0),
+      ),
+    )
+    .toBe(true);
+
+  // On Jide's side the partner's signature is ready to take.
+  await page.locator('.demo-switch-btn').filter({ hasText: 'Jide' }).click();
+  await expect(jideCard.locator('.signature-frame')).toHaveClass(/is-empty/);
+  await expect(kimmyCard.locator('.signature-frame img')).toBeVisible();
+  await expect(jideCard.getByRole('link', { name: 'Download PNG' })).toHaveCount(0);
+
+  const jideToken = await page.evaluate(
+    () => (JSON.parse(localStorage.getItem('kimmie-session-v1') ?? '{}') as { token?: string }).token ?? '',
+  );
+  const forbidden = await page.request.post('/api/space/signatures/hongKong', {
+    headers: { Authorization: `Bearer ${jideToken}` },
+    multipart: { image: { name: 'fake.png', mimeType: 'image/png', buffer: TINY_PNG } },
+  });
+  expect(forbidden.status()).toBe(403);
+  const forbiddenDelete = await page.request.delete('/api/space/signatures/hongKong', {
+    headers: { Authorization: `Bearer ${jideToken}` },
+  });
+  expect(forbiddenDelete.status()).toBe(403);
+
+  const downloadPromise = page.waitForEvent('download');
+  await kimmyCard.getByRole('link', { name: 'Download PNG' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('kimmy-signature.png');
+  const downloadPath = await download.path();
+  expect(downloadPath).toBeTruthy();
+  const buffer = await readFile(downloadPath as string);
+  expect(buffer.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  // PNG IHDR colour type 6 means RGBA — the transparent background is baked in.
+  expect(buffer[25]).toBe(6);
+  const analysis = await page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('No 2D context available.');
+    }
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let transparent = 0;
+    let ink = 0;
+    for (let index = 0; index < data.length; index += 4) {
+      const alpha = data[index + 3];
+      if (alpha === 0) {
+        transparent += 1;
+      } else if (alpha > 200 && data[index] < 90 && data[index + 1] < 90 && data[index + 2] < 90) {
+        ink += 1;
+      }
+    }
+    return { width: canvas.width, height: canvas.height, transparent, ink, cornerAlpha: data[3] };
+  }, buffer.toString('base64'));
+  expect(analysis.width).toBeGreaterThan(300);
+  expect(analysis.width).toBeGreaterThan(analysis.height);
+  expect(analysis.cornerAlpha).toBe(0);
+  expect(analysis.transparent).toBeGreaterThan(0);
+  expect(analysis.ink).toBeGreaterThan(100);
+
+  // Only Kimmy can remove her signature; doing so brings the empty pad back.
+  await page.locator('.demo-switch-btn').filter({ hasText: 'Kimmy' }).click();
+  page.once('dialog', (confirm) => confirm.accept());
+  await kimmyCard.getByRole('button', { name: 'Remove' }).click();
+  await expect(kimmyCard.locator('.signature-frame')).toHaveClass(/is-empty/);
+  await expect(kimmyCard.locator('.pill')).toHaveText('Not yet');
 
   expect(errors).toEqual([]);
 });

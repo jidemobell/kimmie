@@ -273,6 +273,34 @@ const api = {
     return `/api/space/photos/${encodeURIComponent(member)}?token=${encodeURIComponent(token)}&v=${encodeURIComponent(updatedAt)}`;
   },
 
+  async saveMemberSignature(
+    token: string,
+    member: MemberId,
+    image: Blob,
+    filename = 'signature.png',
+  ): Promise<SpaceState> {
+    const form = new FormData();
+    form.append('image', image, filename);
+    return apiRequest<SpaceState>(`/api/space/signatures/${encodeURIComponent(member)}`, token, {
+      method: 'POST',
+      body: form,
+    });
+  },
+
+  async removeMemberSignature(token: string, member: MemberId): Promise<SpaceState> {
+    return apiRequest<SpaceState>(`/api/space/signatures/${encodeURIComponent(member)}`, token, {
+      method: 'DELETE',
+    });
+  },
+
+  memberSignatureUrl(token: string, member: MemberId, updatedAt: string): string {
+    return `/api/space/signatures/${encodeURIComponent(member)}?token=${encodeURIComponent(token)}&v=${encodeURIComponent(updatedAt)}`;
+  },
+
+  memberSignatureDownloadUrl(token: string, member: MemberId, updatedAt: string): string {
+    return `/api/space/signatures/${encodeURIComponent(member)}?token=${encodeURIComponent(token)}&v=${encodeURIComponent(updatedAt)}&download=1`;
+  },
+
   async getPushConfig(): Promise<PushConfig> {
     return apiRequest<PushConfig>('/api/push/config', null);
   },

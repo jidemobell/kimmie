@@ -73,6 +73,12 @@ interface StoredPhoto {
   updatedAt: string;
 }
 
+interface StoredSignature {
+  file: string;
+  mime: string;
+  updatedAt: string;
+}
+
 interface StoredSpace {
   id: string;
   inviteCode: string;
@@ -85,6 +91,7 @@ interface StoredSpace {
   evidence: StoredEvidence[];
   pushSubscriptions?: StoredPushSubscription[];
   photos?: Partial<Record<MemberId, StoredPhoto>>;
+  signatures?: Partial<Record<MemberId, StoredSignature>>;
 }
 
 interface Db {
@@ -150,6 +157,26 @@ function normalizeSpace(raw: StoredSpace): StoredSpace {
     };
   }
   space.photos = photos;
+
+  const signatures: Partial<Record<MemberId, StoredSignature>> = {};
+  if (raw.signatures && typeof raw.signatures === 'object') {
+    for (const member of MEMBER_IDS) {
+      const signature = raw.signatures[member];
+      if (
+        signature &&
+        typeof signature.file === 'string' &&
+        typeof signature.mime === 'string' &&
+        typeof signature.updatedAt === 'string'
+      ) {
+        signatures[member] = {
+          file: signature.file,
+          mime: signature.mime,
+          updatedAt: signature.updatedAt,
+        };
+      }
+    }
+  }
+  space.signatures = signatures;
   const legacyRecord = space as unknown as Record<string, unknown>;
   delete legacyRecord.couplePhotoFile;
   delete legacyRecord.couplePhotoMime;
@@ -433,6 +460,12 @@ function serializeSpace(space: StoredSpace, viewer: MemberId): SpaceState {
       dublin: space.photos?.dublin ? { updatedAt: space.photos.dublin.updatedAt } : null,
       hongKong: space.photos?.hongKong ? { updatedAt: space.photos.hongKong.updatedAt } : null,
     },
+    memberSignatures: {
+      dublin: space.signatures?.dublin ? { updatedAt: space.signatures.dublin.updatedAt } : null,
+      hongKong: space.signatures?.hongKong
+        ? { updatedAt: space.signatures.hongKong.updatedAt }
+        : null,
+    },
     milestones: space.milestones,
     evidence: [...space.evidence]
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
@@ -607,6 +640,9 @@ function pruneDemoSpaces(): void {
     space.evidence.forEach((item) => deleteUpload(item.imageFile));
     for (const photo of Object.values(space.photos ?? {})) {
       deleteUpload(photo?.file);
+    }
+    for (const signature of Object.values(space.signatures ?? {})) {
+      deleteUpload(signature?.file);
     }
   }
   db.spaces = db.spaces.filter((space) => !removed.has(space));
@@ -1266,6 +1302,78 @@ app.delete('/api/space/photos/:member', requireAuth, (req, res) => {
   if (photo) {
     deleteUpload(photo.file);
     delete auth.space.photos?.[auth.member];
+  }
+  saveDb();
+  res.json(serializeSpace(auth.space, auth.member));
+});
+
+app.post('/api/space/signatures/:member', requireAuth, upload.single('image'), (req, res) => {
+  const auth = getAuth(res);
+  if (req.params.member !== auth.member) {
+    throw new HttpError(403, 'You can only sign your own signature.');
+  }
+  if (!req.file) {
+    throw new HttpError(400, 'Draw your signature first.');
+  }
+  if (baseMime(req.file.mimetype) !== 'image/png') {
+    throw new HttpError(400, 'Signature images need to be PNG.');
+  }
+  const saved = saveUpload(req.file, 'image');
+  const signatures = (auth.space.signatures ??= {});
+  const previous = signatures[auth.member];
+  if (previous && previous.file !== saved.filename) {
+    deleteUpload(previous.file);
+  }
+  signatures[auth.member] = {
+    file: saved.filename,
+    mime: saved.mime,
+    updatedAt: new Date().toISOString(),
+  };
+  saveDb();
+  notifyPartner(auth.space, auth.member, {
+    title: `${auth.space.members[auth.member].name} added their signature`,
+    body: 'Open Kimmie to download it.',
+    url: '/#signatures',
+    tag: `signature-${auth.member}`,
+  });
+  res.json(serializeSpace(auth.space, auth.member));
+});
+
+app.get('/api/space/signatures/:member', requireAuth, (req, res) => {
+  const auth = getAuth(res);
+  const member = req.params.member;
+  if (!isMemberId(member)) {
+    throw new HttpError(404, 'That signature could not be found.');
+  }
+  const signature = auth.space.signatures?.[member];
+  if (!signature) {
+    throw new HttpError(404, 'That signature has not been added yet.');
+  }
+  const filePath = path.join(UPLOAD_DIR, signature.file);
+  if (!fs.existsSync(filePath)) {
+    throw new HttpError(404, 'That signature is no longer available.');
+  }
+  const headers: Record<string, string> = {
+    'Content-Type': signature.mime,
+    'Cache-Control': 'private, max-age=3600',
+  };
+  if (req.query.download === '1') {
+    const name = auth.space.members[member].name;
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || member;
+    headers['Content-Disposition'] = `attachment; filename="${slug}-signature.png"`;
+  }
+  res.sendFile(filePath, { headers });
+});
+
+app.delete('/api/space/signatures/:member', requireAuth, (req, res) => {
+  const auth = getAuth(res);
+  if (req.params.member !== auth.member) {
+    throw new HttpError(403, 'You can only remove your own signature.');
+  }
+  const signature = auth.space.signatures?.[auth.member];
+  if (signature) {
+    deleteUpload(signature.file);
+    delete auth.space.signatures?.[auth.member];
   }
   saveDb();
   res.json(serializeSpace(auth.space, auth.member));
